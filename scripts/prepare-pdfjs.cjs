@@ -1,10 +1,13 @@
-// Serve PDF.js as native ES modules; do not re-bundle its internal webpack runtime.
+// Keep PDF.js and its worker on the same legacy build for older POS browsers.
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.dirname(require.resolve('pdfjs-dist/package.json'));
 const output = path.join(__dirname, '../public/pdfjs');
 fs.mkdirSync(output, { recursive: true });
-for (const file of ['pdf.min.mjs', 'pdf.worker.min.mjs']) {
-  fs.copyFileSync(path.join(root, 'build', file), path.join(output, file));
+for (const [source, target] of [
+  ['pdf.min.mjs', 'pdf.legacy.min.mjs'],
+  ['pdf.worker.min.mjs', 'pdf.worker.legacy.min.mjs'],
+]) {
+  fs.copyFileSync(path.join(root, 'legacy/build', source), path.join(output, target));
 }
-console.log('PDF.js and matching worker prepared.');
+console.log('PDF.js legacy and matching worker prepared for POS compatibility.');
