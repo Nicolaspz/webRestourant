@@ -11,7 +11,7 @@ import { api } from "@/services/apiClients";
 import { toast } from "react-toastify";
 import Image from "next/image";
 import Link from "next/link";
-import logoImg from "../../../../public/Logo.png";
+import logoImg from "../../../../public/images/logonew.jpeg";
 
 export default function RegisterOrganizationPage() {
   const router = useRouter();
@@ -93,7 +93,7 @@ export default function RegisterOrganizationPage() {
 
   return (
     <div className="sf-auth sf-auth-split">
-      <title>Criar Conta | Serve Fixe</title>
+      <title>Criar Conta | Mesaro</title>
 
       <div className="sf-auth-story hidden lg:flex relative">
         <Image
@@ -125,8 +125,7 @@ export default function RegisterOrganizationPage() {
 
         <div className="sf-auth-form w-full max-w-2xl relative z-10">
           <div className="flex items-center gap-3 mb-8">
-            <Image src={logoImg} alt="Serve Fixe" width={44} height={44} className="rounded-lg" />
-            <span className="text-xl font-bold text-gray-900">Serve Fixe</span>
+            <Image src={logoImg} alt="Mesaro" width={192} height={64} className="h-auto w-48 object-contain" />
           </div>
 
           {!submitted ? (

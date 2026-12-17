@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "react-toastify";
 import Image from "next/image";
-import logoImg from '../../../../public/Logo.png';
+import logoImg from '../../../../public/images/logonew.jpeg';
 
 function VerifyOrganizationContent() {
     const searchParams = useSearchParams();
@@ -59,12 +59,11 @@ function VerifyOrganizationContent() {
 
     return (
         <div className="sf-auth sf-auth-status">
-            <title>Verificar Código | Serve Fixe</title>
+            <title>Verificar Código | Mesaro</title>
 
             <div className="w-full max-w-md text-center">
                 <div className="flex items-center justify-center gap-3 mb-8">
-                    <Image src={logoImg} alt="Serve Fixe" width={44} height={44} className="rounded-lg" />
-                    <span className="text-xl font-bold text-gray-900">Serve Fixe</span>
+                    <Image src={logoImg} alt="Mesaro" width={192} height={64} className="h-auto w-48 object-contain" />
                 </div>
 
                 <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-8">

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Menu, X } from "lucide-react"
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import logoImg from '../../../public/Logo.png';
+import logoImg from '../../../public/images/logonew.jpeg';
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -35,15 +35,12 @@ export default function Header() {
           <Link href="/" className="flex items-center gap-2">
             <Image
               src={logoImg}
-              alt="Serve Fixe"
-              width={44}
-              height={44}
+              alt="Mesaro"
+              width={156}
+              height={52}
               priority
-              className="rounded-lg"
+              className="h-auto w-36 object-contain sm:w-40"
             />
-            <span className={`font-bold text-lg transition-colors duration-300 ${scrolled ? 'text-gray-900' : 'text-gray-900'}`}>
-              Serve Fixe
-            </span>
           </Link>
 
           {/* Desktop Nav */}

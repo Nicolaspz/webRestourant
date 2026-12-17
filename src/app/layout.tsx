@@ -6,13 +6,13 @@ import { ToastContainer } from "react-toastify";
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | Serve Fixe",
-    default: "Serve Fixe - Gestão de Restaurantes",
+    template: "%s | Mesaro",
+    default: "Mesaro - Gestão de Restaurantes",
   },
   description: "Sistema completo para gestão de restaurantes, bares e lanchonetes em Angola.",
   icons: {
-    icon: "/Logo.png",
-    apple: "/Logo.png",
+    icon: "/images/logonew.jpeg",
+    apple: "/images/logonew.jpeg",
   },
 }
 

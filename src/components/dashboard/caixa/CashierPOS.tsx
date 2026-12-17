@@ -17,6 +17,7 @@ import { toast } from 'react-toastify';
 import { Armchair, ArrowLeft, CreditCard, Loader2, Minus, Plus, Printer, Search, Send, X } from 'lucide-react';
 
 type PosProduct = {
+  allowSalesWithoutStock?: boolean;
   id: string;
   name: string;
   description?: string;
@@ -357,7 +358,7 @@ export function CashierPOS({
         {mufeteEntries.map((entry, index) => {
           return <section key={entry.id} className="space-y-3 rounded-xl border p-3">
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Mufete {index + 1}</h3>{mufeteEntries.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => setMufeteEntries(entries => entries.filter(value => value.id !== entry.id))}>Remover</Button>}</div>
-            <div className="space-y-2"><Label>Peixe escolhido *</Label><Select value={entry.fishId} onValueChange={fishId => updateMufeteEntry(entry.id, { fishId })}><SelectTrigger><SelectValue placeholder="Selecione o peixe" /></SelectTrigger><SelectContent>{productToConfigure?.fishOptions?.map(fish => { const unavailable = fish.availableQuantity < 1; const missingPrice = fish.price <= 0; const priceLabel = missingPrice ? 'Preço por definir' : `${money.format(fish.price)} Kz`; const stockLabel = unavailable ? 'Sem stock' : `${money.format(fish.availableQuantity)} ${fish.unit} disponível`; return <SelectItem key={fish.id} value={fish.id} disabled={unavailable || missingPrice}>{fish.name} · {priceLabel} · {stockLabel}</SelectItem>; })}</SelectContent></Select><p className="text-xs text-muted-foreground">O valor apresentado será o preço total deste Mufete.</p></div>
+            <div className="space-y-2"><Label>Peixe escolhido *</Label><Select value={entry.fishId} onValueChange={fishId => updateMufeteEntry(entry.id, { fishId })}><SelectTrigger><SelectValue placeholder="Selecione o peixe" /></SelectTrigger><SelectContent>{productToConfigure?.fishOptions?.map(fish => { const unavailable = !productToConfigure?.allowSalesWithoutStock && fish.availableQuantity < 1; const missingPrice = fish.price <= 0; const priceLabel = missingPrice ? 'Preço por definir' : `${money.format(fish.price)} Kz`; const stockLabel = unavailable ? 'Sem stock' : `${money.format(fish.availableQuantity)} ${fish.unit} disponível`; return <SelectItem key={fish.id} value={fish.id} disabled={unavailable || missingPrice}>{fish.name} · {priceLabel} · {stockLabel}</SelectItem>; })}</SelectContent></Select><p className="text-xs text-muted-foreground">O valor apresentado será o preço total deste Mufete.</p></div>
           </section>;
         })}
         <Button type="button" variant="outline" className="w-full" onClick={() => setMufeteEntries(entries => [...entries, { id: crypto.randomUUID(), fishId: '' }])}><Plus className="mr-2 h-4 w-4" />Adicionar outro Mufete</Button>

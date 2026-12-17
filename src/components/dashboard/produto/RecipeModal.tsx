@@ -63,6 +63,20 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
   const [recipeItems, setRecipeItems] = useState<RecipeItem[]>([]);
   const [allIngredients, setAllIngredients] = useState<Product[]>([]);
   const [isEditing, setIsEditing] = useState(false);
+  const editSnapshot = useRef<RecipeItem[]>([]);
+  const [removedIds, setRemovedIds] = useState<string[]>([]);
+
+  const startEditing = () => {
+    editSnapshot.current = structuredClone(recipeItems);
+    setRemovedIds([]);
+    setShowAddIngredient(false);
+    setIsEditing(true);
+  };
+  const cancelEditing = () => {
+    setRecipeItems(editSnapshot.current);
+    setRemovedIds([]);
+    setIsEditing(false);
+  };
   const [showAddIngredient, setShowAddIngredient] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -132,6 +146,8 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
 
   useEffect(() => {
     if (isOpen && product) {
+      setIsEditing(false);
+      setRemovedIds([]);
       fetchData();
       resetForm();
       
@@ -195,63 +211,38 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
     }
   };
 
-  const handleUpdateIngredient = async (item: RecipeItem) => {
-    if (!String(item.recipeQuantity ?? item.quantity).trim() || !Number.isFinite(Number(item.recipeQuantity ?? item.quantity)) || Number(item.recipeQuantity ?? item.quantity) <= 0) {
-      toast.error('Informe uma quantidade válida para o ingrediente.');
+  const handleSaveChanges = async () => {
+    if (isSubmitting) return;
+    if (recipeItems.some(item => !Number.isFinite(Number(item.recipeQuantity ?? item.quantity)) || Number(item.recipeQuantity ?? item.quantity) <= 0)) {
+      toast.error('Indique uma quantidade válida em todos os ingredientes.');
       return;
     }
-    
     try {
       setIsSubmitting(true);
-      
-      const payload = {
+      await api.put('/recipe', {
         productId: product.id,
-        ingredientId: item.ingredient.id,
-        quantity: Number(item.recipeQuantity ?? item.quantity),
-        unit: item.recipeUnit,
-        impactaPreco: Boolean(item.impactaPreco),
-        isSelectable: Boolean(item.isSelectable),
-        isOptional: Boolean(item.isOptional)
-      };
-
-      //console.log("📤 Payload enviado:", payload);
-
-      const response = await api.put(`/recipe`, payload, {
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        }
-      });
-
-      console.log("✅ Resposta do servidor:", response.data);
-      toast.success("Ingrediente atualizado com sucesso!");
-      //setIsEditing(false);
-      fetchData();
+        items: recipeItems.map(item => ({
+          id: item.id, ingredientId: item.ingredient.id,
+          quantity: Number(item.recipeQuantity ?? item.quantity), unit: item.recipeUnit,
+          impactaPreco: Boolean(item.impactaPreco), isSelectable: Boolean(item.isSelectable),
+          isOptional: Boolean(item.isOptional),
+        })),
+        removedIds,
+      }, { headers: { Authorization: `Bearer ${token}` } });
+      setIsEditing(false);
+      setRemovedIds([]);
+      toast.success('Alterações guardadas com sucesso!');
+      await fetchData(false);
     } catch (error: any) {
-      console.error("❌ Erro completo:", error);
-      console.error("📨 Resposta de erro:", error.response?.data);
-      console.error("🔍 Status do erro:", error.response?.status);
-      toast.error(error.response?.data?.error || "Erro ao atualizar ingrediente");
+      toast.error(error.response?.data?.error || 'Erro ao guardar alterações. As edições foram mantidas para tentar novamente.');
     } finally {
       setIsSubmitting(false);
     }
-};
+  };
 
-  const handleDeleteIngredient = async (id: string) => {
-    try {
-      setIsSubmitting(true);
-      await api.delete(`/recipe/${id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-
-      setRecipeItems(recipeItems.filter(item => item.id !== id));
-      toast.success("Ingrediente removido com sucesso!");
-    } catch (error) {
-      console.error("Error deleting ingredient:", error);
-      toast.error("Erro ao remover ingrediente");
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleDeleteIngredient = (id: string) => {
+    setRemovedIds(current => [...current, id]);
+    setRecipeItems(current => current.filter(item => item.id !== id));
   };
 
   const toggleImpactaPreco = (id: string) => {
@@ -261,9 +252,15 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
   };
 
 
+  const requestClose = () => {
+    if (isSubmitting) return;
+    if (isEditing && !window.confirm('Descartar as alterações ainda não guardadas?')) return;
+    onClose();
+  };
+
   const handleBackdropClick = (e: React.MouseEvent) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      requestClose();
     }
   };
 
@@ -292,7 +289,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
           <Button
             variant="ghost"
             size="sm"
-            onClick={onClose}
+            onClick={requestClose}
             className="h-8 w-8 p-0"
           >
             <X className="h-4 w-4" />
@@ -348,7 +345,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setIsEditing(true)}
+                          onClick={startEditing}
                         >
                           <Edit className="w-4 h-4 mr-2" />
                           Editar
@@ -369,7 +366,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                     <div className="text-center py-8">
                       <Calculator className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
                       <p className="text-muted-foreground mb-4">Nenhum ingrediente cadastrado.</p>
-                      <Button onClick={() => setShowAddIngredient(true)}>
+                      <Button onClick={() => setShowAddIngredient(true)} disabled={isEditing}>
                         <Plus className="w-4 h-4 mr-2" />
                         Adicionar Primeiro Ingrediente
                       </Button>
@@ -411,6 +408,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                                 {isEditing ? (
                                   <div className="flex items-center justify-end gap-2">
                                     <Input
+                                      disabled={isSubmitting}
                                       type="number"
                                       value={item.recipeQuantity ?? item.quantity}
                                       onChange={(e) => {
@@ -423,7 +421,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                                       min="0"
                                       step="any"
                                     />
-                                    <Select value={item.recipeUnit} onValueChange={recipeUnit => {
+                                    <Select value={item.recipeUnit} disabled={isSubmitting} onValueChange={recipeUnit => {
                                       const oldUnit = item.recipeUnit || item.ingredient.unit;
                                       const factors: Record<string, number> = { l: 1000, ml: 1, kg: 1000, g: 1, un: 1 };
                                       const converted = Number(item.recipeQuantity ?? item.quantity) * (factors[oldUnit.toLowerCase()] || 1) / (factors[recipeUnit.toLowerCase()] || 1);
@@ -443,6 +441,7 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                                 {isEditing ? (
                                   <div className="flex items-center justify-center gap-2">
                                     <Switch
+                                      disabled={isSubmitting}
                                       checked={item.impactaPreco}
                                       onCheckedChange={() => toggleImpactaPreco(item.id)}
                                     />
@@ -462,14 +461,6 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
                               {isEditing && (
                                 <TableCell className="text-right">
                                   <div className="flex justify-end gap-2">
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      onClick={() => handleUpdateIngredient(item)}
-                                      disabled={isSubmitting}
-                                    >
-                                      <Save className="w-4 h-4" />
-                                    </Button>
                                     <Button
                                       variant="outline"
                                       size="sm"
@@ -615,16 +606,23 @@ export function RecipeModal({ isOpen, onClose, product, organizationId }: Recipe
               )}
 
               {/* Ações */}
-              <div className="flex justify-end gap-3">
+              <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t bg-background py-3">
                 {isEditing && (
                   <Button
                     variant="outline"
-                    onClick={() => setIsEditing(false)}
+                    onClick={cancelEditing}
+                    disabled={isSubmitting}
                   >
                     Cancelar Edição
                   </Button>
                 )}
-                <Button onClick={onClose}>
+                {isEditing && (
+                  <Button onClick={handleSaveChanges} disabled={isSubmitting}>
+                    {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                    Guardar alterações
+                  </Button>
+                )}
+                <Button onClick={requestClose} disabled={isSubmitting}>
                   Fechar
                 </Button>
               </div>

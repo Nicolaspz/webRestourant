@@ -18,6 +18,7 @@ export type Product = {
     createdAt?: string;
     isNew?: boolean;
     isFeatured?: boolean;
+    allowSalesWithoutStock?: boolean;
     isDerived?: boolean;
 };
 
@@ -221,6 +222,7 @@ export function useKioskMenu() {
     const addToCart = (product: any, quantity = 1) => {
         // Cálculo de Stock Disponível no Frontend (Dica para o Cliente)
         const checkStock = (p: any, required: number) => {
+            if (product.allowSalesWithoutStock) return true;
             const availableInGeneral = p.Stock?.[0]?.totalQuantity || 0;
             const availableInArea = p.defaultAreaId
                 ? p.economatoes?.find((e: any) => e.areaId === p.defaultAreaId)?.quantity || 0

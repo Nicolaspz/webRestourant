@@ -11,7 +11,7 @@ import { api } from "@/services/apiClients";
 import { toast } from "react-toastify";
 import Image from "next/image";
 import Link from "next/link";
-import logoImg from '../../../../public/Logo.png';
+import logoImg from '../../../../public/images/logonew.jpeg';
 
 export default function LoginPage() {
   const { signIn } = useContext(AuthContext);
@@ -64,7 +64,7 @@ export default function LoginPage() {
 
   return (
     <div className="sf-auth sf-auth-split">
-      <title>Login | Serve Fixe</title>
+      <title>Login | Mesaro</title>
 
       {/* Left side — barTender image (hidden on mobile) */}
       <div className="sf-auth-story hidden lg:flex relative">
@@ -108,12 +108,11 @@ export default function LoginPage() {
           <div className="flex items-center gap-3 mb-8">
             <Image
               src={logoImg}
-              alt="Serve Fixe"
-              width={44}
-              height={44}
-              className="rounded-lg"
+              alt="Mesaro"
+              width={192}
+              height={64}
+              className="h-auto w-48 object-contain"
             />
-            <span className="text-xl font-bold text-gray-900">Serve Fixe</span>
           </div>
 
           {!forgotMode ? (

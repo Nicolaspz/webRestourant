@@ -15,6 +15,7 @@ interface ProductCardProps {
     PrecoVenda: { preco_venda: number }[];
     isFeatured?: boolean;
     isNew?: boolean;
+    allowSalesWithoutStock?: boolean;
     isDerived?: boolean;
     Stock?: { totalQuantity: number }[];
     recipeItems?: Array<{
@@ -48,9 +49,9 @@ export function ProductCard({ product, onAddToCart, variant = 'grid' }: ProductC
     const availableStock = ingredient.defaultAreaId ? generalStock + areaStock : generalStock;
     return availableStock >= quantity;
   });
-  const unavailable = hasRecipe
+  const unavailable = !product.allowSalesWithoutStock && (hasRecipe
     ? !recipeAvailable
-    : (product.Stock?.[0]?.totalQuantity ?? 0) <= 0;
+    : (product.Stock?.[0]?.totalQuantity ?? 0) <= 0);
   if (variant === 'featured') {
     return (
       <motion.div

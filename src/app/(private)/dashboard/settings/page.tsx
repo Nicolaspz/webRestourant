@@ -171,7 +171,7 @@ export default function SettingsPage() {
   return (
     <>
       <Head>
-        <title>ServeFixe - Definições</title>
+        <title>Mesaro - Definições</title>
       </Head>
 
       <div className="flex-1 space-y-6 p-6">

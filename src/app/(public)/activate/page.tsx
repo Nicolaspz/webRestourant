@@ -61,7 +61,7 @@ export default function ActivatePage() {
 
   return (
     <div className="sf-auth sf-auth-status">
-      <title>Ativação de Conta | Serve Fixe</title>
+      <title>Ativação de Conta | Mesaro</title>
       <Card className="w-full max-w-md p-6 shadow-lg">
         <CardHeader>
           <CardTitle className="text-center">Ativação de Conta</CardTitle>

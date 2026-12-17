@@ -2,7 +2,7 @@
 import {ActionButton} from '@/components/ui/action-feedback';
 import { useAccess } from '@/contexts/AccessContext';
 import Image from 'next/image';
-import logoImg from '../../../../public/Logo.png'
+import logoImg from '../../../../public/images/logonew.jpeg'
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
@@ -135,13 +135,17 @@ export default function Sidebar({ closeSidebar }: { closeSidebar?: () => void })
   return (
     <aside aria-label="Menu principal" className="admin-sidebar">
       <div className="admin-brand">
-        <div className="admin-brand-logo">
-          {user?.imageLogo ? <img src={getMediaUrl(user.imageLogo)} alt="" className="h-full w-full object-cover" /> :
-            <Image src={logoImg} alt="" width={40} height={40} priority className="object-contain" />}
-        </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold" title={user?.name_org}>{user?.name_org || 'ServeFixe'}</p>
-          <p className="mt-1 text-xs text-slate-400">Gestão do restaurante</p>
+          <Link href="/dashboard" aria-label="Mesaro — início" className="mb-3 inline-flex rounded-md bg-white px-1">
+            <Image src={logoImg} alt="Mesaro" width={156} height={52} priority className="h-auto w-36 object-contain" />
+          </Link>
+          <div className="flex items-center gap-2">
+            {user?.imageLogo && <img src={getMediaUrl(user.imageLogo)} alt="" className="h-8 w-8 rounded-md object-cover" />}
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold" title={user?.name_org}>{user?.name_org || 'Mesaro'}</p>
+              <p className="mt-1 text-xs text-slate-400">Gestão do restaurante</p>
+            </div>
+          </div>
         </div>
         {closeSidebar && <ActionButton type="button" onClick={closeSidebar} aria-label="Fechar menu principal" className="h-11 w-11 rounded-lg hover:bg-white/10 text-xl">×</ActionButton>}
       </div>
