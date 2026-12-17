@@ -12,7 +12,7 @@ export function MenuStockVisibilitySection() {
   useEffect(() => {
     setupAPIClient().get('/organization/menu-stock-visibility')
       .then(({ data }) => setSettings(data))
-      .catch(() => toast.error('Não foi possível carregar esta preferência.', { toastId: 'menu-stock-visibility-load' }))
+      .catch(error => toast.error(error.response?.data?.error || 'Não foi possível carregar esta preferência.', { toastId: 'menu-stock-visibility-load' }))
       .finally(() => setLoading(false))
   }, [])
   async function update(field: keyof typeof settings, value: boolean) {
@@ -21,7 +21,7 @@ export function MenuStockVisibilitySection() {
       const { data } = await setupAPIClient().put('/organization/menu-stock-visibility', { [field]: value })
       setSettings(data)
       toast.success('Preferência actualizada.')
-    } catch { toast.error('Não foi possível guardar a preferência.') }
+    } catch (error: any) { toast.error(error.response?.data?.error || 'Não foi possível guardar a preferência.') }
     finally { setSaving(false) }
   }
   return <div className="rounded-xl border bg-card p-5 space-y-3">
