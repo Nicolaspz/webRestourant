@@ -258,7 +258,7 @@ const Caixa = () => {
           metodo: dadosFechamento.metodoPagamento,
           valorPago: dadosFechamento.valorPago,
           trocoPara: dadosFechamento.trocoPara
-        }),
+        }, true),
         fetchMesas(true),
         fetchEstatisticas(selectedDate),
       ]);

@@ -182,7 +182,7 @@ export default function GerenciamentoMesasPage() {
         trocoPara: dadosFechamento.trocoPara
       };
       
-      return await printPaidReceipt(dadosFechamento, infoPagamento);
+      return await printPaidReceipt(dadosFechamento, infoPagamento, true);
     }
     return false;
   };

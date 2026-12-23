@@ -138,7 +138,7 @@ const PagamentoModal = ({ fatura, onClose, onSuccess }: PagamentoModalProps) => 
         };
 
       try {
-        await printPaidReceipt(dadosSessao, infoPagamento);
+        await printPaidReceipt(dadosSessao, infoPagamento, true);
       } catch (fiscalError: any) {
         toast.warning(fiscalError.message);
       }

@@ -93,7 +93,7 @@ export function useReceiptPrinter(settings: PosSettings) {
     const { gerarPDFReciboPago } = await import('@/components/dashboard/mesas/pdfNpago');
 
     try {
-    for (let copy = 0; copy < settings.copies; copy += 1) {
+    for (let copy = 0; copy < (force ? 1 : settings.copies); copy += 1) {
       await gerarPDFReciboPago(printableReceipt, payment, format, true);
     }
     if (fiscalReceipt.fiscalPending) {
