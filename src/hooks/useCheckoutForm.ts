@@ -16,7 +16,7 @@ export function useCheckoutForm(total: number) {
 
   const paid = useMemo(() => payments.reduce((sum, payment) => sum + payment.valor, 0), [payments]);
   const remaining = total - paid;
-  const customerValid = customerType === 'final' || (customerName.trim().length > 0 && /^\d{9}$/.test(customerNif.trim()));
+  const customerValid = customerType === 'final' || (customerName.trim().length > 0 && /^\d{9,12}$/.test(customerNif.trim()));
 
   const reset = useCallback(() => {
     idempotencyKey.current = crypto.randomUUID();

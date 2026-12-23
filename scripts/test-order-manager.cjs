@@ -23,3 +23,11 @@ test('duplicate order references do not duplicate items',async()=>{
  const result=await loadManagedOrderItems(['first','first'],async()=>{calls++;return [{id:'nutry-line'}];});
  assert.equal(calls,1);assert.equal(result.length,1);
 });
+
+test('overlapping attendance queries keep the original order IDs without duplicated products',async()=>{
+ const rows=[{id:'nutry',sourceOrderId:'first'},{id:'lambreta',sourceOrderId:'second'}];
+ const result=await loadManagedOrderItems(['first','second'],async()=>rows);
+ assert.equal(result.length,2);
+ assert.equal(result[0].sourceOrderId,'first');
+ assert.equal(result[1].sourceOrderId,'second');
+});

@@ -474,10 +474,11 @@ export default function ModalPagamento({
                                                 {tipoCliente === 'empresa' ? 'NIF da Empresa' : 'NIF do Cliente'}
                                             </Label>
                                             <Input
-                                                placeholder="NIF (9 dígitos)"
+                                                placeholder="NIF (9 a 12 dígitos)"
                                                 value={clienteNif}
-                                                onChange={e => setClienteNif(e.target.value)}
-                                                maxLength={9}
+                                                onChange={e => setClienteNif(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                                                inputMode="numeric"
+                                                maxLength={12}
                                                 className="h-11 rounded-xl border-2 focus:ring-primary/20"
                                             />
                                         </div>

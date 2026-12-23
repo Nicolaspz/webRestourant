@@ -10,10 +10,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
+
 import { setupAPIClient } from '@/services/api';
 import { toast } from 'sonner';
-import { Loader2, Trash2, XCircle, Minus, Plus, RefreshCw } from 'lucide-react';
+import { Loader2, Trash2, Minus, Plus, RefreshCw } from 'lucide-react';
 import { useContext } from 'react';
 import { loadManagedOrderItems } from '@/utils/loadManagedOrderItems';
 import { CancelItemModal } from './CancelItemModal';
@@ -65,7 +65,6 @@ interface OrderManagerModalProps {
 export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }: OrderManagerModalProps) {
     const { can, access } = useAccess();
     const canRemovePreparedItem = access?.role === 'SUPER ADMIN';
-    const canCancelPrepared = can('orders.delete') && can('orders.cancelPrepared');
     const [order, setOrder] = useState<OrderDetails | null>(null);
     const [loading, setLoading] = useState(false);
     const [processing, setProcessing] = useState(false);
@@ -77,7 +76,6 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
 
     const canUpdate = can('orders.update');
     const canRemove = can('orders.delete');
-    const [selectedOrderId, setSelectedOrderId] = useState(orderIds[0] || '');
 
     useEffect(() => {
         if (isOpen && orderIds.length) {
@@ -90,7 +88,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
         try {
             const apiClient = setupAPIClient();
             const items = await loadManagedOrderItems<OrderItem>(orderIds, async id => {
-                const response = await apiClient.get('/order/details', { params: { id_order: id } });
+                const response = await apiClient.get(`/orders/${encodeURIComponent(id)}/management-details`);
                 return response.data;
             });
             setOrder({ id: orderIds[0], items } as OrderDetails);
@@ -177,46 +175,6 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
         }
     }
 
-    // 3. Limpar Itens Não Preparados
-    async function handleCleanUnprepared() {
-        if (!confirm(`Remover todos os itens pendentes do pedido #${selectedOrderId.slice(0, 8)}?`)) return;
-
-        setProcessing(true);
-        try {
-            const apiClient = setupAPIClient();
-            const response = await apiClient.delete(`/orders/${selectedOrderId}/clean-unprepared`);
-            toast.success(response.data.message || "Itens removidos.");
-            loadOrderDetails();
-            onOrderUpdated?.();
-        } catch (err: any) {
-            const msg = err.response?.data?.error || "Erro ao limpar itens.";
-            toast.error(msg);
-        } finally {
-            setProcessing(false);
-        }
-    }
-
-    // 4. Cancelar Pedido Completo
-    async function handleCancelOrder() {
-        if (!confirm(canCancelPrepared
-            ? `Cancelar o pedido #${selectedOrderId.slice(0, 8)} inteiro, incluindo itens preparados? O consumo de stock dos preparados será mantido.`
-            : 'Cancelar pedido INTEIRO? Só possível se NADA estiver preparado.')) return;
-
-        setProcessing(true);
-        try {
-            const apiClient = setupAPIClient();
-            await apiClient.delete(`/orders/${selectedOrderId}`);
-            toast.success("Pedido cancelado.");
-            onOrderUpdated?.();
-            onClose();
-        } catch (err: any) {
-            const msg = err.response?.data?.error || "Erro ao cancelar pedido.";
-            toast.error(msg);
-        } finally {
-            setProcessing(false);
-        }
-    }
-
     /* ======================================================
        RENDER
     ====================================================== */
@@ -229,7 +187,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                 <DialogHeader>
                     <DialogTitle className="text-xl">Gestão dos pedidos da mesa</DialogTitle>
                     <DialogDescription>
-                        Todos os produtos dos {orderIds.length} pedido(s). Ajuste quantidades ou cancele itens pendentes.
+                        Todos os produtos deste atendimento, incluindo preparados e entregues. Use o caixote ao lado do produto que pretende remover.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -239,7 +197,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                     </div>
                 ) : (
                     <>
-                        <ScrollArea className="flex-1 pr-4">
+                        <div className="min-h-0 flex-1 overflow-y-auto pr-2" role="region" aria-label="Todos os produtos do atendimento">
                             {order?.items && order.items.length > 0 ? (
                                 <div className="space-y-3 pt-2">
                                     {order.items.map((item) => {
@@ -259,11 +217,11 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                             {product?.name || "Produto"}
                                                         </span>
                                                         {isCanceled && <Badge variant="destructive" className="text-[10px] h-5 px-1">Cancelado</Badge>}
-                                                        {isPrepared && !isCanceled && <Badge variant="secondary" className="text-[10px] bg-green-100 text-green-800 hover:bg-green-100 h-5 px-1 border-green-200">Preparado</Badge>}
+                                                        {isPrepared && !isCanceled && <Badge variant="secondary" className="text-[10px] bg-green-100 text-green-800 hover:bg-green-100 h-5 px-1 border-green-200">{item.deliveredAt ? 'Entregue' : 'Preparado'}</Badge>}
                                                     </div>
                                                     <div className="text-xs text-muted-foreground mt-1">
                                                         Pedido #{item.sourceOrderId?.slice(0, 8)} ·{' '}
-                                                        {isCanceled ? "Estorno realizado" : isPrepared ? "Já enviado à cozinha" : "Pendente de preparo"}
+                                                        {isCanceled ? "Estorno realizado" : item.deliveredAt ? "Entregue ao cliente" : isPrepared ? "Já enviado à cozinha" : "Pendente de preparo"}
                                                     </div>
                                                 </div>
 
@@ -345,39 +303,10 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                     Nenhum item encontrado.
                                 </div>
                             )}
-                        </ScrollArea>
+                        </div>
 
-                        {canRemove && orderIds.length > 1 && <label className="mt-4 text-sm">Pedido para as acções abaixo
-                            <select className="ml-2 rounded border p-2" value={selectedOrderId} disabled={processing} onChange={event => setSelectedOrderId(event.target.value)}>
-                                {orderIds.map(id => <option key={id} value={id}>Pedido #{id.slice(0, 8)}</option>)}
-                            </select>
-                        </label>}
-                        <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4 pt-4 border-t">
-                            {/* Informações Extras se necessário */}
-                            <div className="flex-1"></div>
-
-                            {canRemove && (
-                                <>
-                                    <Button
-                                        variant="outline"
-                                        onClick={handleCleanUnprepared}
-                                        disabled={loading || !order || processing || !selectedOrderId}
-                                        className="text-orange-600 border-orange-200 hover:bg-orange-50 hover:text-orange-700"
-                                    >
-                                        <Trash2 className="w-4 h-4 mr-2" />
-                                        Limpar Pendentes
-                                    </Button>
-
-                                    <Button
-                                        variant="destructive"
-                                        onClick={handleCancelOrder}
-                                        disabled={loading || !order || processing || !selectedOrderId}
-                                    >
-                                        <XCircle className="w-4 h-4 mr-2" />
-                                        {canCancelPrepared ? 'Cancelar pedido (inclui preparados)' : 'Cancelar Pedido'}
-                                    </Button>
-                                </>
-                            )}
+                        <DialogFooter className="mt-4 shrink-0 border-t pt-4">
+                            <Button variant="outline" onClick={onClose} disabled={processing}>Fechar</Button>
                         </DialogFooter>
                     </>
                 )}
