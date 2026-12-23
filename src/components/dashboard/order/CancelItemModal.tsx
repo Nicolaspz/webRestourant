@@ -20,9 +20,10 @@ interface CancelItemModalProps {
     onConfirm: (reason: string) => void;
     isLoading: boolean;
     itemName: string;
+    preserveStock?: boolean;
 }
 
-export function CancelItemModal({ isOpen, onClose, onConfirm, isLoading, itemName }: CancelItemModalProps) {
+export function CancelItemModal({ isOpen, onClose, onConfirm, isLoading, itemName, preserveStock = false }: CancelItemModalProps) {
     const [reason, setReason] = useState('');
 
     const handleConfirm = () => {
@@ -38,7 +39,7 @@ export function CancelItemModal({ isOpen, onClose, onConfirm, isLoading, itemNam
                 <DialogHeader>
                     <DialogTitle className="text-red-600">Cancelar Item</DialogTitle>
                     <DialogDescription>
-                        Tem certeza que deseja cancelar <strong>{itemName}</strong>? Esta ação exigirá um estorno no stock.
+                        Tem certeza que deseja cancelar <strong>{itemName}</strong>? {preserveStock ? 'O consumo de stock será mantido porque o item já foi preparado ou entregue.' : 'Será estornado o stock correspondente ao item.'}
                     </DialogDescription>
                 </DialogHeader>
 

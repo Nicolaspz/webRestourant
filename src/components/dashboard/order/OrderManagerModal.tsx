@@ -42,6 +42,7 @@ interface OrderItem {
     prepared: boolean;
     status?: string;
     canceled?: boolean;
+    deliveredAt?: string | null;
     sourceOrderId?: string;
 }
 
@@ -62,7 +63,8 @@ interface OrderManagerModalProps {
 }
 
 export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }: OrderManagerModalProps) {
-    const { can } = useAccess();
+    const { can, access } = useAccess();
+    const canRemovePreparedItem = access?.role === 'SUPER ADMIN';
     const canCancelPrepared = can('orders.delete') && can('orders.cancelPrepared');
     const [order, setOrder] = useState<OrderDetails | null>(null);
     const [loading, setLoading] = useState(false);
@@ -242,7 +244,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                 <div className="space-y-3 pt-2">
                                     {order.items.map((item) => {
                                         const product = item.product || item.Product;
-                                        const isPrepared = item.prepared || item.status === 'pronto' || item.status === 'em_preparacao';
+                                        const isPrepared = item.prepared || item.status === 'pronto' || item.status === 'em_preparacao' || Boolean(item.deliveredAt);
                                         const isCanceled = item.canceled;
                                         const isProcessingThis = processingItemId === item.id;
 
@@ -268,6 +270,11 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                 {/* Controles */}
                                                 <div className="flex items-center gap-4">
 
+                                                    {!isCanceled && isPrepared && canRemovePreparedItem && <Button
+                                                        variant="ghost" size="icon" className="text-red-600" disabled={processing}
+                                                        title="Cancelar item preparado ou entregue (teste)"
+                                                        onClick={() => setCancelModalItem({ id: item.id, name: product?.name || 'Produto' })}
+                                                    ><Trash2 className="h-4 w-4" /></Button>}
                                                     {/* Quantidade Control */}
                                                     {!isCanceled && !isPrepared && canUpdate && (
                                                         <div className="flex items-center border rounded-md bg-white">
@@ -384,6 +391,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                     onConfirm={(reason) => handleCancelItem(cancelModalItem.id, reason)}
                     isLoading={processing}
                     itemName={cancelModalItem.name}
+                    preserveStock={Boolean(order?.items.some(item => item.id === cancelModalItem.id && (item.prepared || item.deliveredAt || item.status === 'pronto' || item.status === 'em_preparacao')))}
                 />
             )}
 
