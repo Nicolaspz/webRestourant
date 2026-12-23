@@ -29,7 +29,7 @@ export default function OrdersPage() {
   const { user } = useContext(AuthContext);
   const orders = useKitchenOrders(user?.organizationId);
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
-  const [managingOrderId, setManagingOrderId] = useState<string | null>(null);
+  const [managingOrderIds, setManagingOrderIds] = useState<string[]>([]);
   const [recoverableSessions, setRecoverableSessions] = useState<RecoverableSession[]>([]);
   const [recoveryHistory, setRecoveryHistory] = useState<SessionRecoveryEntry[]>([]);
   const [recoveriesLoading, setRecoveriesLoading] = useState(true);
@@ -66,9 +66,9 @@ export default function OrdersPage() {
   useEffect(() => { void loadRecoverableSessions(); }, [loadRecoverableSessions]);
 
   const toggleExpand = useCallback((id: string) => setExpandedOrderId(current => current === id ? null : id), []);
-  const openManager = useCallback((ids: string[]) => setManagingOrderId(ids[0] || null), []);
+  const openManager = useCallback((ids: string[]) => setManagingOrderIds(ids), []);
   const closeManager = useCallback(() => {
-    setManagingOrderId(null);
+    setManagingOrderIds([]);
     void orders.refresh(true);
     void loadRecoverableSessions();
   }, [orders.refresh, loadRecoverableSessions]);
@@ -121,9 +121,9 @@ export default function OrdersPage() {
         </section>}
         <OrdersGrid orders={orders.groupedOrders} loading={orders.loading} expandedOrderId={expandedOrderId}
           pendingItems={orders.pendingItems} pendingTables={orders.pendingTables} onToggleExpand={toggleExpand}
-          canPrepare={can("orders.prepare")} canFinish={can("orders.finish")} onManage={can("orders.update") ? openManager : undefined} onUpdateStatus={orders.updateItemStatus} onFinish={orders.finishOrders} />
+          canPrepare={can("orders.prepare")} canFinish={can("orders.finish")} onManage={(can("orders.update") || can("orders.delete")) ? openManager : undefined} onUpdateStatus={orders.updateItemStatus} onFinish={orders.finishOrders} />
 
-        {managingOrderId && <OrderManagerModal isOpen onClose={closeManager} orderId={managingOrderId} onOrderUpdated={orders.refresh} />}
+        {managingOrderIds.length > 0 && <OrderManagerModal isOpen onClose={closeManager} orderIds={managingOrderIds} onOrderUpdated={orders.refresh} />}
         <Dialog open={Boolean(recoveryTarget)} onOpenChange={open => { if (!open && !recovering) setRecoveryTarget(null); }}>
           <DialogContent>
             <DialogHeader><DialogTitle>Recuperar pedido fechado</DialogTitle><DialogDescription>Esta ação reabre a sessão da Mesa {recoveryTarget?.mesaNumero} para continuar o atendimento. O sistema regista quem recuperou e o motivo.</DialogDescription></DialogHeader>
