@@ -60,8 +60,8 @@ type AuthProviderProps = {
 
 export const AuthContext = createContext({} as AuthContextData)
 
-const INACTIVITY_TIMEOUT = 15 * 60 * 1000;
-const INACTIVITY_WARNING_DELAY = 14 * 60 * 1000;
+const INACTIVITY_TIMEOUT = 24 * 60 * 60 * 1000;
+const INACTIVITY_WARNING_DELAY = INACTIVITY_TIMEOUT - 60 * 1000;
 const INACTIVITY_TOAST_ID = 'session-inactivity-warning';
 
 export function AuthProvider({ children }: AuthProviderProps) {
