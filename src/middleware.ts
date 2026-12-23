@@ -54,7 +54,7 @@ export function middleware(request: NextRequest) {
 
   // 🔄 Se já estiver logado e tentar ir para login
   if (isAuthRoute && token) {
-    const destination = userRole === 'CAIXA' ? '/dashboard/caixa' : '/dashboard'
+    const destination = userRole === 'CAIXA' ? '/dashboard/caixa' : userRole === 'BAR' ? '/dashboard/bar' : '/dashboard'
     return NextResponse.redirect(new URL(destination, request.url))
   }
 
@@ -62,6 +62,10 @@ export function middleware(request: NextRequest) {
   // As outras rotas continuam navegáveis conforme as permissões do role.
   if (pathname === '/dashboard' && userRole === 'CAIXA') {
     return NextResponse.redirect(new URL('/dashboard/caixa', request.url))
+  }
+
+  if (isDashboardRoute && userRole === 'BAR' && pathname !== '/dashboard/bar' && !pathname.startsWith('/dashboard/bar/')) {
+    return NextResponse.redirect(new URL('/dashboard/bar', request.url))
   }
 
   // Fine-grained access is loaded from the backend; role cookies are not authoritative.

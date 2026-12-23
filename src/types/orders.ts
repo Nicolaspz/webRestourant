@@ -10,7 +10,7 @@ export type OrderItem = {
   awaitingStockPickup?: boolean;
   canceled?: boolean;
   selectedIngredient?: { name: string } | null;
-  Product: { id: string; name: string; categoryId: string; Category?: { name: string } };
+  Product: { id: string; name: string; description?: string | null; categoryId: string; Category?: { name: string } };
 };
 
 export type Order = {

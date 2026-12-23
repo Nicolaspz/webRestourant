@@ -1,3 +1,4 @@
+import { useAccess } from '@/contexts/AccessContext';
 import { useState, useEffect } from 'react';
 import {
     Dialog,
@@ -61,6 +62,8 @@ interface OrderManagerModalProps {
 
 export function OrderManagerModal({ isOpen, onClose, orderId, onOrderUpdated }: OrderManagerModalProps) {
     const { user } = useContext(AuthContext);
+    const { can } = useAccess();
+    const canCancelPrepared = can('orders.delete') && can('orders.cancelPrepared');
     const [order, setOrder] = useState<OrderDetails | null>(null);
     const [loading, setLoading] = useState(false);
     const [processing, setProcessing] = useState(false);
@@ -195,7 +198,9 @@ export function OrderManagerModal({ isOpen, onClose, orderId, onOrderUpdated }: 
 
     // 4. Cancelar Pedido Completo
     async function handleCancelOrder() {
-        if (!confirm("Cancelar pedido INTEIRO? Só possível se NADA estiver preparado.")) return;
+        if (!confirm(canCancelPrepared
+            ? 'Cancelar o pedido inteiro, incluindo itens preparados? O consumo de stock dos preparados será mantido.'
+            : 'Cancelar pedido INTEIRO? Só possível se NADA estiver preparado.')) return;
 
         setProcessing(true);
         try {
@@ -340,7 +345,7 @@ export function OrderManagerModal({ isOpen, onClose, orderId, onOrderUpdated }: 
                             {/* Informações Extras se necessário */}
                             <div className="flex-1"></div>
 
-                            {isManagement && (
+                            {(isManagement || can('orders.delete')) && (
                                 <>
                                     <Button
                                         variant="outline"
@@ -355,10 +360,10 @@ export function OrderManagerModal({ isOpen, onClose, orderId, onOrderUpdated }: 
                                     <Button
                                         variant="destructive"
                                         onClick={handleCancelOrder}
-                                        disabled={processing}
+                                        disabled={processing || !can('orders.delete')}
                                     >
                                         <XCircle className="w-4 h-4 mr-2" />
-                                        Cancelar Pedido
+                                        {canCancelPrepared ? 'Cancelar pedido (inclui preparados)' : 'Cancelar Pedido'}
                                     </Button>
                                 </>
                             )}

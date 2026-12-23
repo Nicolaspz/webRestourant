@@ -204,20 +204,7 @@ export function CashierPOS({
     setCategory('Todas');
     setProductSearch('');
     setProductEntryOpen(true);
-    if (mesa.status !== 'livre') return;
-
-    setBusy(true);
-    try {
-      const { data } = await api.post(isWaiter ? '/pos/tables/open-waiter' : '/pos/tables/open', { mesaId: mesa.id });
-      if (!isWaiter) toast.success(data?.reusedExistingSession
-        ? `A Mesa ${mesa.number} já tinha um atendimento ativo; sessão recuperada.`
-        : `Mesa ${mesa.number} aberta.`);
-      await onRefreshMesas();
-    } catch (error: any) {
-      setProductEntryOpen(false);
-      toast.error(error.response?.data?.error || 'Não foi possível abrir esta mesa.');
-      await onRefreshMesas();
-    } finally { setBusy(false); }
+    // Selecting products does not open a session or occupy the table.
   };
 
   const sendOrder = async () => {
