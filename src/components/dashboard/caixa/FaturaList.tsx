@@ -131,11 +131,11 @@ const FaturaList = ({ faturas, loading, error, onPagamentoSuccess, onPreConta, o
       </Card>
 
       <Dialog open={Boolean(cancelTarget)} onOpenChange={open => { if (!open && !cancelling) setCancelTarget(null); }}>
-        <DialogContent>
+        <DialogContent className="max-h-[85vh] overflow-y-auto" style={{ backgroundColor: "#ffffff", color: "#0f172a" }}>
           <DialogHeader><DialogTitle>Cancelar fatura da Mesa {cancelTarget?.session.mesa.number}</DialogTitle><DialogDescription>Os pedidos deste atendimento serão cancelados e a mesa ficará disponível, se não existir outro atendimento activo. Esta acção não regista pagamento.</DialogDescription></DialogHeader>
           <label className="space-y-2 text-sm font-medium">Motivo<textarea className="min-h-24 w-full rounded border p-3" maxLength={500} value={cancelReason} onChange={event => setCancelReason(event.target.value)} disabled={cancelling} /></label>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={returnStock} disabled={cancelling} onChange={event => setReturnStock(event.target.checked)} /><span>Devolver os produtos ao stock. Marque apenas se os produtos ou ingredientes podem voltar ao inventário. Sem esta opção, o consumo já realizado é mantido; as reservas não entregues são sempre libertadas.</span></label>
-          <DialogFooter><Button variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>Voltar</Button><Button variant="destructive" disabled={cancelling || cancelReason.trim().length < 3} onClick={() => void cancelInvoice()}>{cancelling ? 'A cancelar...' : 'Cancelar fatura e fechar atendimento'}</Button></DialogFooter>
+          <DialogFooter className="sm:flex-wrap"><Button type="button" variant="outline" className="min-h-11" style={{ backgroundColor: "#ffffff", color: "#0f172a", borderColor: "#94a3b8" }} disabled={cancelling} onClick={() => setCancelTarget(null)}>Voltar</Button><Button type="button" variant="destructive" className="min-h-11 h-auto whitespace-normal px-4 py-3" style={{ backgroundColor: "#b91c1c", color: "#ffffff", borderColor: "#991b1b" }} disabled={cancelling || cancelReason.trim().length < 3} onClick={() => void cancelInvoice()}>{cancelling ? 'A cancelar...' : 'Cancelar fatura e fechar atendimento'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       {showPagamentoModal &&  faturaSelecionada && (
