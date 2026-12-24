@@ -1,3 +1,8 @@
+import { useAccess } from '@/contexts/AccessContext';
+import { api } from '@/services/api';
+import { toast } from 'react-toastify';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 // components/caixa/FaturaList.tsx
 import React, { useState } from 'react';
 import FaturaCard from './FaturaCard'; 
@@ -19,6 +24,22 @@ interface FaturaListProps {
 }
 
 const FaturaList = ({ faturas, loading, error, onPagamentoSuccess, onPreConta, onPrint, onFiscalSync, onFiscalQRCode }: FaturaListProps) => {
+  const { can } = useAccess();
+  const [cancelTarget, setCancelTarget] = useState<Fatura | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [returnStock, setReturnStock] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  async function cancelInvoice() {
+    if (!cancelTarget || !can('invoices.delete') || cancelling || cancelReason.trim().length < 3) return;
+    setCancelling(true);
+    try {
+      const { data } = await api.post('/faturas/' + cancelTarget.id + '/cancelar', { motivo: cancelReason.trim(), devolverStock: returnStock });
+      toast.success(data.mesaLivre ? 'Fatura cancelada e mesa disponível.' : 'Fatura cancelada. A mesa mantém outro atendimento activo.');
+      setCancelTarget(null);
+      onPagamentoSuccess();
+    } catch (error: any) { toast.error(error.response?.data?.error || 'Não foi possível cancelar a fatura.'); }
+    finally { setCancelling(false); }
+  }
   const [faturaSelecionada, setFaturaSelecionada] = useState<Fatura | null>(null);
   const [showPagamentoModal, setShowPagamentoModal] = useState(false);
 
@@ -98,6 +119,7 @@ const FaturaList = ({ faturas, loading, error, onPagamentoSuccess, onPreConta, o
                 key={fatura.id}
                 fatura={fatura}
                 onPagamento={() => handlePagamento(fatura)}
+                onCancel={can('invoices.delete') ? () => { setCancelReason(''); setReturnStock(false); setCancelTarget(fatura); } : undefined}
                 onPreConta={onPreConta ? () => onPreConta(fatura) : undefined}
                 onPrint={onPrint ? () => onPrint(fatura) : undefined}
                 onFiscalSync={onFiscalSync ? () => onFiscalSync(fatura) : undefined}
@@ -108,6 +130,14 @@ const FaturaList = ({ faturas, loading, error, onPagamentoSuccess, onPreConta, o
         </CardContent>
       </Card>
 
+      <Dialog open={Boolean(cancelTarget)} onOpenChange={open => { if (!open && !cancelling) setCancelTarget(null); }}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Cancelar fatura da Mesa {cancelTarget?.session.mesa.number}</DialogTitle><DialogDescription>Os pedidos deste atendimento serão cancelados e a mesa ficará disponível, se não existir outro atendimento activo. Esta acção não regista pagamento.</DialogDescription></DialogHeader>
+          <label className="space-y-2 text-sm font-medium">Motivo<textarea className="min-h-24 w-full rounded border p-3" maxLength={500} value={cancelReason} onChange={event => setCancelReason(event.target.value)} disabled={cancelling} /></label>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={returnStock} disabled={cancelling} onChange={event => setReturnStock(event.target.checked)} /><span>Devolver os produtos ao stock. Marque apenas se os produtos ou ingredientes podem voltar ao inventário. Sem esta opção, o consumo já realizado é mantido; as reservas não entregues são sempre libertadas.</span></label>
+          <DialogFooter><Button variant="outline" disabled={cancelling} onClick={() => setCancelTarget(null)}>Voltar</Button><Button variant="destructive" disabled={cancelling || cancelReason.trim().length < 3} onClick={() => void cancelInvoice()}>{cancelling ? 'A cancelar...' : 'Cancelar fatura e fechar atendimento'}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       {showPagamentoModal &&  faturaSelecionada && (
         <PagamentoModal
           fatura={faturaSelecionada}
