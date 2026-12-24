@@ -1,4 +1,5 @@
 'use client';
+import { useAccess } from '@/contexts/AccessContext';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cachedGet, setupAPIClient } from '@/services/api';
@@ -62,6 +63,22 @@ export function CashierPOS({
   onPrintConsumption: (mesaNumber: number) => void;
   mode?: 'cashier' | 'waiter';
 }) {
+  const { can } = useAccess();
+  const [cancelMesa, setCancelMesa] = useState<Mesa | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [returnStock, setReturnStock] = useState(false);
+  async function cancelOpening() {
+    if (!cancelMesa?.sessaoAtiva?.id || busy || cancelReason.trim().length < 3) return;
+    setBusy(true);
+    try {
+      const { data } = await api.post('/mesas/' + cancelMesa.id + '/cancel-attendance', { sessionId: cancelMesa.sessaoAtiva.id, motivo: cancelReason.trim(), devolverStock: returnStock });
+      toast.success(data.mesaLivre ? 'Abertura cancelada. Mesa disponível, sem pagamento.' : 'Atendimento cancelado. Existe outro atendimento activo na mesa.');
+      setCarts(current => ({ ...current, [cancelMesa.id]: [] }));
+      setCancelMesa(null);
+      await onRefreshMesas();
+    } catch (error: any) { toast.error(error.response?.data?.error || 'Não foi possível cancelar a abertura.'); }
+    finally { setBusy(false); }
+  }
   const [products, setProducts] = useState<PosProduct[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsRefreshing, setProductsRefreshing] = useState(false);
@@ -291,7 +308,7 @@ export function CashierPOS({
         {!productEntryOpen && (loadingMesas ? <p className="py-6 text-center text-sm text-muted-foreground">A carregar mesas…</p>
           : visibleMesas.length ? <div className="pos-table-grid">{visibleMesas.map(mesa => isWaiter ? <button key={mesa.id} type="button" disabled={busy || !waiterCanServe(mesa)} onClick={() => void beginProductEntry(mesa)} className="rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50 hover:bg-primary/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-55"><div className="mb-3 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Armchair className="h-5 w-5" /></span><div><h2 className="font-semibold">Mesa {mesa.number}</h2><p className="text-xs text-muted-foreground">{mesa.areaName || 'Restaurante'}</p></div></div><Badge variant={mesa.status === 'ocupada' ? 'default' : 'secondary'}>{mesa.status === 'ocupada' ? 'Ocupada' : 'Livre'}</Badge></div><p className="text-sm text-muted-foreground">{waiterCanServe(mesa) ? 'Selecionar mesa' : `Em atendimento por ${mesa.sessaoAtiva?.ownerName || 'outro funcionário'}`}</p></button> : <article key={mesa.id} className="rounded-xl border bg-card p-4 shadow-sm">
             <div className="mb-4 flex items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Armchair className="h-5 w-5" /></span><div><h2 className="font-semibold">Mesa {mesa.number}</h2><p className="text-xs text-muted-foreground">{mesa.areaName || 'Restaurante'}</p>{tableTab === 'ocupadas' && <p className="mt-1 text-xs text-muted-foreground">Aberta por: {mesa.sessaoAtiva?.ownerName || 'Utilizador não identificado'}</p>}</div></div><Badge variant={tableTab === 'ocupadas' ? 'default' : 'secondary'}>{tableTab === 'ocupadas' ? 'Ocupada' : 'Livre'}</Badge></div>
-            {tableTab === 'ocupadas' ? <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={!caixaAberto || busy} onClick={() => void beginProductEntry(mesa)}><Plus className="mr-2 h-4 w-4" />Adicionar pedido</Button><Button type="button" variant="outline" disabled={busy} onClick={() => onPrintConsumption(mesa.number)}><Printer className="mr-2 h-4 w-4" />Consultar consumo</Button><Button type="button" variant="outline" className="sm:col-span-2 border-destructive/25 bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={!caixaAberto || busy} onClick={() => void closeMesa(mesa)}><CreditCard className="mr-2 h-4 w-4" />Fechar mesa</Button></div>
+            {tableTab === 'ocupadas' ? <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={!caixaAberto || busy} onClick={() => void beginProductEntry(mesa)}><Plus className="mr-2 h-4 w-4" />Adicionar pedido</Button><Button type="button" variant="outline" disabled={busy} onClick={() => onPrintConsumption(mesa.number)}><Printer className="mr-2 h-4 w-4" />Consultar consumo</Button><Button type="button" variant="outline" className="sm:col-span-2 border-destructive/25 bg-destructive/5 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={!caixaAberto || busy} onClick={() => void closeMesa(mesa)}><CreditCard className="mr-2 h-4 w-4" />Fechar mesa</Button>{can('invoices.delete') && !isWaiter && mesa.sessaoAtiva?.id && <Button type="button" variant="outline" className="sm:col-span-2 text-destructive" disabled={busy} onClick={() => { setCancelReason(''); setReturnStock(false); setCancelMesa(mesa); }}>Cancelar abertura sem pagar</Button>}</div>
               : <Button type="button" className="w-full" disabled={!caixaAberto || busy} onClick={() => void beginProductEntry(mesa)}>{busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Armchair className="mr-2 h-4 w-4" />}Abrir mesa</Button>}
           </article>)}</div>
           : <div className="rounded-xl border border-dashed p-8 text-center"><p className="font-medium">{tableTab === 'ocupadas' ? 'Não há mesas ocupadas.' : 'Não há mesas livres.'}</p>{mesaSearch && <p className="mt-1 text-sm text-muted-foreground">Tente outra pesquisa.</p>}</div>)}
@@ -352,5 +369,5 @@ export function CashierPOS({
       </div>
       <DialogFooter><Button type="button" variant="outline" onClick={() => setProductToConfigure(null)}>Cancelar</Button><Button type="button" onClick={addConfiguredDish}>Adicionar {mufeteEntries.length} {mufeteEntries.length === 1 ? 'prato' : 'pratos'} ao pedido</Button></DialogFooter>
     </DialogContent>
-  </Dialog></>;
+  </Dialog><Dialog open={Boolean(cancelMesa)} onOpenChange={open => { if (!open && !busy) setCancelMesa(null); }}><DialogContent><DialogHeader><DialogTitle>Cancelar abertura da Mesa {cancelMesa?.number}</DialogTitle><DialogDescription>Encerra este atendimento e cancela os seus pedidos, sem registar pagamento. A mesa fica livre se não existir outro atendimento activo.</DialogDescription></DialogHeader><label className="space-y-2 text-sm">Motivo<textarea className="min-h-24 w-full rounded border p-3" value={cancelReason} maxLength={500} disabled={busy} onChange={event => setCancelReason(event.target.value)} /></label><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={returnStock} disabled={busy} onChange={event => setReturnStock(event.target.checked)} />Devolver os produtos ao stock. Marque apenas se podem voltar ao inventário. As reservas ainda não entregues são sempre libertadas.</label><DialogFooter><Button variant="outline" disabled={busy} onClick={() => setCancelMesa(null)}>Voltar</Button><Button variant="destructive" disabled={busy || cancelReason.trim().length < 3} onClick={() => void cancelOpening()}>{busy ? "A cancelar..." : "Confirmar cancelamento sem pagamento"}</Button></DialogFooter></DialogContent></Dialog></>;
 }
