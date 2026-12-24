@@ -4,6 +4,7 @@ import {ActionButton} from '@/components/ui/action-feedback';
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
+import { CancelTableAttendanceButton } from '@/components/dashboard/caixa/CancelTableAttendanceButton';
 import CaixaHeader from '@/components/dashboard/caixa/CaixaHeader';
 import { AuthContext } from '@/contexts/AuthContext';
 import { setupAPIClient } from '@/services/api';
@@ -409,6 +410,7 @@ const Caixa = () => {
                           </svg>
                           Pagar
                         </Button>
+                        <CancelTableAttendanceButton mesa={mesa} onCancelled={async () => { fecharJanelaConta(mesa.number); await fetchMesas(true); }} />
                         </div>
                       </CardContent>
                     </Card>
