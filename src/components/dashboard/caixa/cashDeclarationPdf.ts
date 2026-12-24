@@ -131,7 +131,7 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
   };
 
   write('RESUMO DO FECHO DE CAIXA', { bold: true, center: true, size: thermal ? (width === 58 ? 8 : 10) : 17 });
-  write('Comparação da declaração com as vendas registadas', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
+  write(data.declaradosPorMetodo ? 'Comparação da declaração com as vendas registadas' : 'Resumo das vendas registadas no turno', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
   rule();
   write(`Operador: ${data.vendedor || '—'}`, { bold: true });
   write(`Abertura: ${data.abertoEm ? new Date(data.abertoEm).toLocaleString('pt-PT') : '—'}`);
@@ -145,19 +145,19 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
   const methods = [...new Set([...Object.keys(declared), ...Object.keys(recorded), ...Object.keys(differences)])];
   for (const method of methods) {
     write(paymentName(method).toUpperCase(), { bold: true });
-    write(`Declarado: ${money(Number(declared[method] || 0))}`);
+    if (data.declaradosPorMetodo) write(`Declarado: ${money(Number(declared[method] || 0))}`);
     write(`Vendas no sistema: ${money(Number(recorded[method] || 0))}`);
-    write(`Diferença: ${money(Number(differences[method] || 0))}`);
+    if (data.declaradosPorMetodo) write(`Diferença: ${money(Number(differences[method] || 0))}`);
     rule();
   }
 
-  write(`TOTAL DECLARADO: ${money(Number(data.totalDeclarado))}`, { bold: true });
+  if (data.declaradosPorMetodo) write(`TOTAL DECLARADO: ${money(Number(data.totalDeclarado))}`, { bold: true });
   write(`TOTAL DE VENDAS: ${money(Number(data.totalVendas))}`, { bold: true });
-  write(`DIFERENÇA TOTAL: ${money(Number(data.diferenca))}`, { bold: true });
+  if (data.declaradosPorMetodo) write(`DIFERENÇA TOTAL: ${money(Number(data.diferenca))}`, { bold: true });
   write(`Esperado em dinheiro com fundo inicial: ${money(Number(data.totalEsperadoEmDinheiro))}`);
   write(`Resultado: ${String(data.statusFinal || '').replace(/[📈📉🆗]/g, '').trim()}`);
   rule();
-  write('Resumo do turno para conferência entre valores declarados e valores registados.', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
+  write(data.declaradosPorMetodo ? 'Resumo do turno para conferência entre valores declarados e valores registados.' : 'Resumo do turno encerrado, sem declaração manual de valores.', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
 
   return { doc, contentHeight: y + (thermal ? 8 : 0) };
 }

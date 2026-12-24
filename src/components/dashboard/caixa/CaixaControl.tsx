@@ -18,7 +18,8 @@ import { Wallet, LockKeyhole, LockOpen, Loader2, AlertCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { useSocket } from '@/contexts/SocketContext';
 import { usePosSettings } from '@/hooks/usePosSettings';
-import { createCashClosurePdf, printCashDeclaration } from './cashDeclarationPdf';
+import { createCashClosurePdf } from './cashDeclarationPdf';
+import { printPdf } from '@/utils/printPdf';
 
 const parseKzInput = (value: string) => {
     const normalized = value.replace(/\./g, '').replace(',', '.').trim();
@@ -52,10 +53,6 @@ export function CaixaControl() {
     const [processing, setProcessing] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [amount, setAmount] = useState<string>('');
-    const [declaredTotals, setDeclaredTotals] = useState<Record<string, string>>({});
-    const [closeStage, setCloseStage] = useState<'declaration' | 'closed'>('declaration');
-    const [declarationPrinted, setDeclarationPrinted] = useState(false);
-    const [printDeclarationRequested, setPrintDeclarationRequested] = useState(false);
     const [closeError, setCloseError] = useState('');
     const [closureReport, setClosureReport] = useState<any>(null);
     const [isReportOpen, setIsReportOpen] = useState(false);
@@ -153,83 +150,29 @@ export function CaixaControl() {
     }
 
     async function handleCloseCaixa() {
-        const totals = Object.fromEntries(Object.entries(declaredTotals).map(([key, value]) => [key, value ? parseKzInput(value) : 0]));
-        if (Object.values(totals).some(value => !Number.isFinite(value) || value < 0)) {
-            toast.error('Informe valores válidos para cada método.');
-            return;
-        }
-
+        if (!caixaData || processing) return;
         setProcessing(true);
+        setCloseError('');
         try {
-            const apiClient = setupAPIClient();
-            await apiClient.post(`/caixa/declare/${caixaData.id}`, {
-                declaredTotals: totals
-            });
-            setClosureReport({ declaradosPorMetodo: totals, abertoEm: caixaData.openedAt, vendedor: user?.name, valorInicial: caixaData.initialAmount });
-            setCloseStage('declaration');
-            setDeclarationPrinted(false);
-            setCloseError('');
-            setPrintDeclarationRequested(true);
-            setIsReportOpen(true);
+            const response = await setupAPIClient().post(`/caixa/close/${caixaData.id}`);
+            setClosureReport(response.data.relatorio);
             setIsModalOpen(false);
-            toast.success('Declaração registada. Imprima-a antes de confirmar o fecho.');
+            setIsReportOpen(true);
+            await loadCaixaStatus();
+            emitRefresh();
+            toast.success('Caixa fechado com sucesso. Pode imprimir o resumo do fecho.');
         } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Erro ao fechar caixa');
-        } finally {
-            setProcessing(false);
-        }
+            const message = err.response?.data?.error || 'Não foi possível fechar o caixa.';
+            setCloseError(message);
+            toast.error(message);
+        } finally { setProcessing(false); }
     }
 
-    useEffect(() => {
-        if (!printDeclarationRequested || !isReportOpen || closeStage !== 'declaration') return;
-        let cancelled = false;
-        const timer = window.setTimeout(() => {
-            printCashDeclaration(closureReport, posSettings.paperWidth).then(() => {
-                if (!cancelled) {
-                    setDeclarationPrinted(true);
-                    setPrintDeclarationRequested(false);
-                }
-            }).catch((error) => {
-                if (!cancelled) {
-                    setPrintDeclarationRequested(false);
-                    toast.error(error?.message || 'Não foi possível gerar a declaração em PDF.');
-                }
-            });
-        }, 150);
-        return () => {
-            cancelled = true;
-            window.clearTimeout(timer);
-        };
-    }, [printDeclarationRequested, isReportOpen, closeStage, closureReport, posSettings.paperWidth]);
-
-    async function handleFinalizeClose() {
-        const pdfWindow = window.open('', '_blank');
-        if (pdfWindow) pdfWindow.document.title = 'A preparar resumo do fecho';
+    async function printClosure() {
         setProcessing(true);
-        try {
-            const apiClient = setupAPIClient();
-            const response = await apiClient.post(`/caixa/close/${caixaData.id}`);
-            const pdfBlob = createCashClosurePdf(response.data.relatorio, posSettings.paperWidth);
-            const pdfUrl = URL.createObjectURL(pdfBlob);
-            if (pdfWindow && !pdfWindow.closed) pdfWindow.location.replace(pdfUrl);
-            else window.open(pdfUrl, '_blank');
-            const downloadLink = document.createElement('a');
-            downloadLink.href = pdfUrl;
-            downloadLink.download = `resumo-fecho-caixa-${new Date().toISOString().slice(0, 10)}.pdf`;
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            downloadLink.remove();
-            window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 5 * 60_000);
-            setClosureReport(response.data.relatorio);
-            setCloseStage('closed');
-            loadCaixaStatus();
-            emitRefresh();
-            toast.success('Caixa fechado. Imprima o resumo de conferência.');
-        } catch (err: any) {
-            if (pdfWindow && !pdfWindow.closed) pdfWindow.close();
-            setCloseError(err.response?.data?.error || 'Não foi possível fechar o caixa.');
-            toast.error(err.response?.data?.error || 'Erro ao fechar caixa');
-        } finally { setProcessing(false); }
+        try { await printPdf(createCashClosurePdf(closureReport, posSettings.paperWidth)); }
+        catch (error: any) { toast.error(error?.message || 'Não foi possível imprimir o resumo.'); }
+        finally { setProcessing(false); }
     }
 
     function emitRefresh() {
@@ -311,7 +254,7 @@ export function CaixaControl() {
                             </div>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
-                                onClick={() => { setAmount(''); setDeclaredTotals({}); setIsModalOpen(true); }}
+                                onClick={() => { setAmount(''); setCloseError(''); setIsModalOpen(true); }}
                                 className="text-red-600 focus:text-red-600 focus:bg-red-50 cursor-pointer"
                             >
                                 <LockKeyhole className="w-4 h-4 mr-2" />
@@ -346,7 +289,7 @@ export function CaixaControl() {
                             </h2>
                             <p className="text-sm text-slate-500 dark:text-slate-400 mt-2">
                                 {isMyCaixaOpen
-                                ? 'Registe as vendas recebidas por cada método neste turno. Em Dinheiro, informe apenas as vendas, sem incluir o fundo inicial. O sistema não mostrará as vendas antes da declaração.'
+                                ? 'Deseja fechar o caixa? O fecho só será permitido se não existirem mesas abertas ou facturas pendentes.'
                                     : 'Informe o fundo de maneio inicial para iniciar o fluxo de faturação desta sessão.'}
                             </p>
                         </div>
@@ -367,7 +310,7 @@ export function CaixaControl() {
                                 />
                             </div>}
 
-                            {isMyCaixaOpen && <div className="space-y-3">{['dinheiro','transferencia','cartao','outro'].map(metodo => <div key={metodo} className="space-y-1"><Label htmlFor={`declared-${metodo}`} className="capitalize">{formatMetodoPagamento(metodo)} (Kz)</Label><Input id={`declared-${metodo}`} type="text" inputMode="decimal" value={declaredTotals[metodo] || ''} onChange={event => setDeclaredTotals(current => ({...current,[metodo]:formatKzDraft(event.target.value)}))} onBlur={() => { const value = parseKzInput(declaredTotals[metodo] || ''); if (Number.isFinite(value)) setDeclaredTotals(current => ({...current,[metodo]:formatKz(value)})); }} placeholder="0,00" /></div>)}</div>}
+                            {closeError && <p role="alert" className="text-red-700">{closeError}</p>}
                         </div>
 
                         <div className="p-4 border-t dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-end gap-2">
@@ -380,7 +323,7 @@ export function CaixaControl() {
                                 className={isMyCaixaOpen ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-green-600 hover:bg-green-700 text-white'}
                             >
                                 {processing && <Loader2 className="w-4 h-4 animate-spin mr-2" />}
-                                {isMyCaixaOpen ? 'Registar declaração' : 'Abrir Caixa'}
+                                {isMyCaixaOpen ? 'Confirmar fecho' : 'Abrir Caixa'}
                             </Button>
                         </div>
                     </div>
@@ -388,90 +331,20 @@ export function CaixaControl() {
             )}
 
             {/* Modal de Relatório de Fechamento */}
-            {isReportOpen && (
-                <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
-                    <style jsx global>{`@media print { body * { visibility: hidden !important; } #cash-declaration-print, #cash-declaration-print * , #cash-final-print, #cash-final-print * { visibility: visible !important; } #cash-declaration-print, #cash-final-print { position: fixed; inset: 0; padding: 24px; background: white; color: black; width: 100%; } }`}</style>
-                    <div className="bg-white dark:bg-slate-900 border dark:border-slate-800 w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
-                        <div className="p-6 border-b dark:border-slate-800 flex flex-col gap-2">
-                            <h2 className="flex items-center gap-2 text-xl font-bold dark:text-white">
-                                <LockKeyhole className="w-5 h-5 text-red-500" />
-                                {closeStage === 'declaration' ? 'Declaração Cega do Caixa' : 'Resumo de Fechamento de Caixa'}
-                            </h2>
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                                {closeStage === 'declaration' ? 'Imprima e assine esta declaração antes de confirmar o fecho.' : 'Conferência entre os valores declarados e os valores registados no sistema.'}
-                            </p>
-                        </div>
-
-                        {closureReport && closeStage === 'declaration' ? (
-                            <div className="p-6 space-y-3" id="cash-declaration-print">
-                                {closeError && <p className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{closeError}</p>}
-                                <p>Operador: <strong>{closureReport.vendedor}</strong></p>
-                                <p>Abertura: <strong>{new Date(closureReport.abertoEm).toLocaleString()}</strong></p>
-                                {Object.entries(closureReport.declaradosPorMetodo || {}).map(([metodo, valor]: [string, any]) => <div className="flex justify-between border-b py-2" key={metodo}><span className="capitalize">{formatMetodoPagamento(metodo)}</span><strong>{formatKz(Number(valor))} Kz</strong></div>)}
-                                <div className="flex justify-between border-t pt-3 text-lg"><strong>Total declarado</strong><strong>{formatKz(Object.values(closureReport.declaradosPorMetodo || {}).reduce((sum: number, value: any) => sum + Number(value), 0))} Kz</strong></div>
-                            </div>
-                        ) : closureReport && (
-                            <div id="cash-final-print" className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
-                                <div className="grid grid-cols-2 gap-3 text-sm">
-                                    <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border dark:border-slate-700">
-                                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Vendedor</p>
-                                        <p className="font-semibold dark:text-white">{closureReport.vendedor}</p>
-                                    </div>
-                                    <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg border dark:border-slate-700">
-                                        <p className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Fundo Inicial</p>
-                                        <p className="font-semibold dark:text-white">{formatKz(Number(closureReport.valorInicial))} Kz</p>
-                                    </div>
-                                </div>
-
-                                <div className="p-4 border-2 rounded-xl bg-indigo-50/50 border-indigo-100 dark:bg-indigo-900/10 dark:border-indigo-500/20">
-                                    <h4 className="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400 mb-3">Vendas do Turno</h4>
-                                    <div className="space-y-2 dark:text-slate-200">
-                                        {Object.entries(closureReport.totaisPorMetodo || {}).map(([metodo, valor]: [string, any]) => (
-                                            <div key={metodo} className="flex justify-between text-sm">
-                                                <span className="capitalize">{formatMetodoPagamento(metodo)}</span>
-                                                <span className="font-mono">{formatKz(Number(valor))} Kz</span>
-                                            </div>
-                                        ))}
-                                        <div className="flex justify-between text-base font-bold pt-2 border-t dark:border-slate-700/50 mt-2">
-                                            <span>Total Vendas</span>
-                                            <span className="text-indigo-600 dark:text-indigo-400">{formatKz(Number(closureReport.totalVendas))} Kz</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="p-4 border-2 rounded-xl bg-slate-50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700">
-                                    <div className="space-y-3 dark:text-slate-200">
-                                        <div className="flex justify-between text-sm items-center">
-                                            <span className="text-slate-500 dark:text-slate-400">Esperado em Dinheiro:</span>
-                                            <span className="font-bold underline">{formatKz(Number(closureReport.totalEsperadoEmDinheiro))} Kz</span>
-                                        </div>
-                                        <div className="space-y-1">{Object.entries(closureReport.declaradosPorMetodo || {}).map(([metodo, valor]: [string, any]) => <div className="flex justify-between text-sm" key={metodo}><span className="capitalize">Declarado · {formatMetodoPagamento(metodo)}</span><span className="font-bold">{formatKz(Number(valor))} Kz</span></div>)}</div>
-                                        <div className="space-y-1 border-t pt-2">{Object.entries(closureReport.diferencasPorMetodo || {}).map(([metodo, valor]: [string, any]) => <div className="flex justify-between text-sm" key={metodo}><span className="capitalize">Diferença · {formatMetodoPagamento(metodo)}</span><span className="font-bold">{formatKz(Number(valor))} Kz</span></div>)}</div>
-
-                                        <div className={`flex justify-between items-center p-3 rounded-lg border-2 ${closureReport.statusFinal === '🆗 CERTO' ? 'bg-green-50 border-green-200 text-green-700 dark:bg-green-900/20 dark:border-green-800 dark:text-green-400' : closureReport.statusFinal.includes('DIVERGÊNCIA') ? 'bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/20 dark:border-amber-800 dark:text-amber-300' : closureReport.diferenca > 0 ? 'bg-blue-50 border-blue-200 text-blue-700 dark:bg-blue-900/20 dark:border-blue-800 dark:text-blue-400' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-900/20 dark:border-red-800 dark:text-red-400'}`}>
-                                            <div className="flex flex-col">
-                                                <span className="text-[10px] font-bold uppercase">Situação</span>
-                                                <span className="font-bold text-lg">{closureReport.statusFinal}</span>
-                                            </div>
-                                            <div className="text-right">
-                                                <span className="text-[10px] font-bold uppercase">Diferença</span>
-                                                <p className="font-bold text-lg">{formatKz(Number(closureReport.diferenca))} Kz</p>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="p-4 border-t dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex justify-end gap-2">
-                            {closeStage === 'declaration' ? <>
-                                <Button variant="outline" onClick={() => setIsReportOpen(false)}>Voltar às mesas</Button>
-                                <Button variant="outline" onClick={() => { void printCashDeclaration(closureReport, posSettings.paperWidth).then(() => setDeclarationPrinted(true)).catch((error) => toast.error(error?.message || 'Não foi possível gerar a declaração em PDF.')); }}>Imprimir declaração</Button>
-                                <Button disabled={processing || !declarationPrinted} onClick={handleFinalizeClose}>{processing ? 'A fechar…' : 'Confirmar fecho'}</Button>
-                            </> : <>
-                                <Button variant="outline" onClick={() => window.print()}>Imprimir resumo do dia</Button>
-                                <Button onClick={() => setIsReportOpen(false)} className="w-full">Concluir e sair</Button>
-                            </>}
+            {isReportOpen && closureReport && (
+                <div className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/50 p-4">
+                    <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-6 text-slate-900 shadow-2xl space-y-4">
+                        <h2 className="text-xl font-bold">Caixa fechado com sucesso</h2>
+                        <p>Operador: {closureReport.vendedor}</p>
+                        <p>Abertura: {new Date(closureReport.abertoEm).toLocaleString('pt-PT')}</p>
+                        <p>Fecho: {new Date(closureReport.fechadoEm).toLocaleString('pt-PT')}</p>
+                        <p>Fundo inicial: {formatKz(Number(closureReport.valorInicial))} Kz</p>
+                        {Object.entries(closureReport.totaisPorMetodo || {}).map(([method, value]) => <div key={method} className="flex justify-between border-b py-2"><span className="capitalize">{formatMetodoPagamento(method)}</span><strong>{formatKz(Number(value))} Kz</strong></div>)}
+                        <p className="font-bold">Total de vendas: {formatKz(Number(closureReport.totalVendas))} Kz</p>
+                        <p>Esperado em dinheiro com fundo inicial: {formatKz(Number(closureReport.totalEsperadoEmDinheiro))} Kz</p>
+                        <div className="flex flex-wrap justify-end gap-2">
+                            <Button variant="outline" disabled={processing} onClick={() => void printClosure()}>Imprimir resumo do fecho</Button>
+                            <Button disabled={processing} onClick={() => setIsReportOpen(false)}>Concluir</Button>
                         </div>
                     </div>
                 </div>
