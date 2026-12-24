@@ -9,13 +9,13 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from 'react-toastify';
 
 export function CancelTableAttendanceButton({ mesa, onCancelled }: { mesa: Mesa; onCancelled: () => Promise<void> | void }) {
-  const { can } = useAccess();
+  const { can, access } = useAccess();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [returnStock, setReturnStock] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  if (!can('invoices.delete') || !mesa.sessaoAtiva?.id) return null;
+  if (!['SUPER ADMIN', 'ADMIN'].includes(access?.role || '') || !can('invoices.delete') || !mesa.sessaoAtiva?.id) return null;
 
   async function cancel() {
     if (busy || reason.trim().length < 3 || !mesa.sessaoAtiva?.id) return;
