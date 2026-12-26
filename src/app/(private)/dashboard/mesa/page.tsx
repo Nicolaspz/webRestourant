@@ -251,7 +251,7 @@ export default function GerenciamentoMesasPage() {
 
   if (isLoading) return <CenterScreenLoader />;
 
-  if (user?.role === 'GARCON') {
+  if (user && can('orders.read') && can('orders.create') && !['SUPER ADMIN', 'ADMIN', 'CAIXA'].includes(user.role || "")) {
     return <CashierPOS
       mode="waiter"
       organizationId={user.organizationId || ''}
