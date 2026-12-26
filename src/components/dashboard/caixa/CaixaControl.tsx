@@ -339,6 +339,11 @@ export function CaixaControl() {
                         <p>Abertura: {new Date(closureReport.abertoEm).toLocaleString('pt-PT')}</p>
                         <p>Fecho: {new Date(closureReport.fechadoEm).toLocaleString('pt-PT')}</p>
                         <p>Fundo inicial: {formatKz(Number(closureReport.valorInicial))} Kz</p>
+                        <h3 className="font-bold">Produtos vendidos no turno</h3>
+                        <p className="text-sm">Quantidade × preço unitário − desconto = subtotal</p>
+                        {(closureReport.produtosVendidos || []).map((item: any, index: number) => <div key={index} className="border-b py-2"><strong>{item.produto}</strong><p>{item.quantidade} × {formatKz(item.precoUnitario)} Kz − {formatKz(item.desconto)} Kz = {formatKz(item.subtotal)} Kz</p></div>)}
+                        <p className="font-bold">Total dos produtos: {formatKz(Number(closureReport.totalProdutos))} Kz</p>
+                        {Number(closureReport.ajusteRecebimentos) !== 0 && <p>Ajuste entre produtos e recebimentos: {formatKz(Number(closureReport.ajusteRecebimentos))} Kz</p>}
                         {Object.entries(closureReport.totaisPorMetodo || {}).map(([method, value]) => <div key={method} className="flex justify-between border-b py-2"><span className="capitalize">{formatMetodoPagamento(method)}</span><strong>{formatKz(Number(value))} Kz</strong></div>)}
                         <p className="font-bold">Total de vendas: {formatKz(Number(closureReport.totalVendas))} Kz</p>
                         <p>Esperado em dinheiro com fundo inicial: {formatKz(Number(closureReport.totalEsperadoEmDinheiro))} Kz</p>

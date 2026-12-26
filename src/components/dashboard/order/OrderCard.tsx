@@ -16,6 +16,7 @@ const timeAgo = (value: string) => {
 };
 
 type Props = {
+  showAllItems?: boolean;
   canPrepare?: boolean;
   canFinish?: boolean;
   order: GroupedOrder;
@@ -28,11 +29,12 @@ type Props = {
   onFinish: (order: GroupedOrder) => void;
 };
 
-export const OrderCard = memo(function OrderCard({ canPrepare = true, canFinish = true, order, expanded, pendingItems, finishing, onToggleExpand, onManage, onUpdateStatus, onFinish }: Props) {
+export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrepare = true, canFinish = true, order, expanded, pendingItems, finishing, onToggleExpand, onManage, onUpdateStatus, onFinish }: Props) {
   const allPrepared = order.allPrepared ?? (order.items.length > 0 && order.items.every(item => item.prepared || item.canceled));
-  const allDelivered = order.items.length > 0 && order.items.every(item => item.deliveredAt || item.canceled);
-  const readyToDeliver = order.items.length > 0 && order.items.every(item => item.prepared || item.canceled) && !allDelivered;
-  const visibleItems = expanded ? order.items : order.items.slice(0, 3);
+  const actionableItems = order.items.filter(item => !item.readOnly);
+  const allDelivered = actionableItems.length > 0 && actionableItems.every(item => item.deliveredAt || item.canceled);
+  const readyToDeliver = actionableItems.length > 0 && actionableItems.every(item => item.prepared || item.canceled) && !allDelivered;
+  const visibleItems = (expanded || showAllItems) ? order.items : order.items.slice(0, 3);
 
   return (
     <Card className={`overflow-hidden transition-colors ${allPrepared ? 'border-emerald-300 bg-emerald-50/50 dark:border-emerald-900 dark:bg-emerald-950/20' : ''}`}>
@@ -71,9 +73,10 @@ export const OrderCard = memo(function OrderCard({ canPrepare = true, canFinish 
           return <div key={item.id} className={`flex min-h-12 flex-wrap items-center gap-3 rounded-xl border px-3 py-2 ${item.canceled ? 'bg-destructive/5 opacity-60' : state.style}`}>
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-1.5">
-                <p className={`truncate text-sm font-medium ${item.canceled ? 'line-through' : ''}`}>{item.amount}× {item.Product.name}</p>
+                <p className={`whitespace-pre-wrap break-words text-sm font-medium ${item.canceled ? 'line-through' : ''}`}>{item.amount}{item.readOnly && item.unit ? ` ${item.unit}` : "×"} {item.Product.name}</p>
 
               </div>
+              {item.readOnly && <p className="mt-1 text-sm font-semibold">Para: {item.sourceProductName} · Acompanhar preparação</p>}
               {item.Product.description?.trim() && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{item.Product.description}</p>}
               {item.selectedIngredient && <p className="mt-1 text-xs font-semibold text-sky-800 dark:text-sky-200">Peixe escolhido: {item.selectedIngredient.name}</p>}
               {item.notes && <p className="whitespace-pre-wrap break-words text-sm font-semibold text-amber-700">Observação: {item.notes}</p>}
@@ -82,12 +85,12 @@ export const OrderCard = memo(function OrderCard({ canPrepare = true, canFinish 
             {item.areaName && <Badge variant="outline">{item.areaName}</Badge>}
             {!item.canceled && !blocked && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
             {blocked && !item.canceled && <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">Aguarda economato</span>}
-            {!item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending || blocked} title={blocked ? 'Aguarda confirmação de entrega pelo economato' : undefined} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
+            {!item.readOnly && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending || blocked} title={blocked ? 'Aguarda confirmação de entrega pelo economato' : undefined} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
               {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : blocked ? <LockKeyhole className="mr-1.5 h-4 w-4 text-amber-700" /> : state.icon}{state.action}
             </Button>}
           </div>;
         })}
-        {!expanded && order.items.length > 3 && <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => onToggleExpand(order.id)}>Ver mais {order.items.length - 3} itens</Button>}
+        {!showAllItems && !expanded && order.items.length > 3 && <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => onToggleExpand(order.id)}>Ver mais {order.items.length - 3} itens</Button>}
         {readyToDeliver && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">Todos os itens estão prontos. Marque-os como <strong>Entregue</strong> para concluir o pedido.</p>}
         {allDelivered && !canFinish && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Todos os itens foram entregues, mas o seu perfil não pode concluir o pedido. Peça ao administrador para ativar <strong>Pedidos — concluir atendimento</strong> no role.</p>}
         {canFinish && allDelivered && <Button className="mt-3 w-full bg-sky-700 hover:bg-sky-800" disabled={finishing || order.awaitingStockPickup} onClick={() => onFinish(order)}>

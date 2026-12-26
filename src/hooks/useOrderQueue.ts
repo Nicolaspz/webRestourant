@@ -85,6 +85,7 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
 
   const updateItemStatus = useCallback(async (itemId: string, status: 'pendente' | 'em_preparacao' | 'pronto' | 'entregue') => {
     if (!organizationId) return;
+    if (orders.some(order => order.items.some(item => item.id === itemId && item.readOnly))) return;
     if (preparing.current) {
       toast.info('Aguarde a atualização do item anterior antes de marcar outro.', { toastId: 'preparing-item' });
       return;
@@ -129,8 +130,8 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
     suppressSocketUntil.current = Date.now() + 1200;
     try {
       if (area.startsWith('area:')) {
-        const areaIds = [...new Set(group.items.map(item=>item.areaId).filter((id): id is string=>Boolean(id)))];
-        for (const id of areaIds) await ordersService.deliverArea(id, group.items.filter(item=>item.areaId===id).map(item=>item.id), organizationId);
+        const areaIds = [...new Set(group.items.filter(item=>!item.readOnly).map(item=>item.areaId).filter((id): id is string=>Boolean(id)))];
+        for (const id of areaIds) await ordersService.deliverArea(id, group.items.filter(item=>!item.readOnly&&item.areaId===id).map(item=>item.id), organizationId);
         await refresh(true);
       } else await ordersService.finishMany(group.orderIds, organizationId);
     } catch (error: any) {

@@ -37,6 +37,7 @@ function buildDeclaration(data: any, paperWidth: PaperWidth, pageHeight = 297) {
     y += thermal ? 1 : 2;
   };
   const rule = () => {
+    if (y + 6 > pageHeight - margin) { doc.addPage(thermal ? [width, pageHeight] : 'a4'); y = thermal ? 7 : 18; }
     doc.setDrawColor(190, 198, 210);
     doc.line(margin, y, width - margin, y);
     y += thermal ? 3 : 5;
@@ -119,6 +120,7 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
     doc.setFontSize(size);
     doc.setTextColor(25, 39, 63);
     for (const row of doc.splitTextToSize(value, usableWidth)) {
+      if (y + lineHeight(size) > pageHeight - margin) { doc.addPage(thermal ? [width, pageHeight] : 'a4'); y = thermal ? 7 : 18; }
       doc.text(row, options.center ? width / 2 : margin, y, { align: options.center ? 'center' : 'left' });
       y += lineHeight(size);
     }
@@ -137,6 +139,18 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
   write(`Abertura: ${data.abertoEm ? new Date(data.abertoEm).toLocaleString('pt-PT') : '—'}`);
   write(`Fecho: ${data.fechadoEm ? new Date(data.fechadoEm).toLocaleString('pt-PT') : new Date().toLocaleString('pt-PT')}`);
   write(`Fundo inicial: ${money(Number(data.valorInicial))}`);
+  rule();
+
+  write('PRODUTOS VENDIDOS NO TURNO', { bold: true });
+  write('Quantidade x preço unitário - desconto = subtotal');
+  for (const item of data.produtosVendidos || []) {
+    write(item.produto, { bold: true });
+    write(`${item.quantidade} x ${money(item.precoUnitario)} - ${money(item.desconto)} = ${money(item.subtotal)}`);
+    rule();
+  }
+  if (!data.produtosVendidos?.length) write('Sem produtos vendidos neste turno.');
+  write(`TOTAL DOS PRODUTOS: ${money(Number(data.totalProdutos))}`, { bold: true });
+  if (Number(data.ajusteRecebimentos)) write(`Ajuste entre produtos e recebimentos: ${money(Number(data.ajusteRecebimentos))}`);
   rule();
 
   const declared = data.declaradosPorMetodo || {};

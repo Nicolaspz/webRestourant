@@ -1,4 +1,8 @@
 export type OrderItem = {
+  readOnly?: boolean;
+  sourceItemId?: string;
+  sourceProductName?: string;
+  unit?: string;
   areaId?: string;
   areaName?: string;
   id: string;
