@@ -1,7 +1,7 @@
 'use client';
 
 import { memo } from 'react';
-import { Check, ChefHat, CircleCheck, Eye, Loader2, Settings2, LockKeyhole, PackageOpen, PackageCheck, Play } from 'lucide-react';
+import { Check, ChefHat, CircleCheck, Eye, Loader2, Settings2, PackageOpen, PackageCheck, Play } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -42,7 +42,7 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
         <div className="flex items-start justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">{order.name}
-              {allDelivered ? <Badge className="bg-sky-700 hover:bg-sky-700">Entregue</Badge> : allPrepared && !order.awaitingStockPickup ? <Badge className="bg-emerald-600 hover:bg-emerald-600">Pronto</Badge> : order.items.some(item => item.status === 'em_preparacao') ? <Badge className="bg-amber-600 hover:bg-amber-600">Em preparação</Badge> : null}
+              {allDelivered ? <Badge className="bg-sky-700 hover:bg-sky-700">Entregue</Badge> : allPrepared ? <Badge className="bg-emerald-600 hover:bg-emerald-600">Pronto</Badge> : order.items.some(item => item.status === 'em_preparacao') ? <Badge className="bg-amber-600 hover:bg-amber-600">Em preparação</Badge> : null}
             </CardTitle>
             <CardDescription>{order.orderIds.length} pedido(s) · atualizado {timeAgo(order.created_at)}</CardDescription>
           </div>
@@ -55,7 +55,7 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
       <CardContent className="space-y-2">
         {order.awaitingStockPickup && <div role="status" className="flex gap-3 rounded-xl border-2 border-amber-500 bg-amber-100 p-3 text-amber-950 dark:bg-amber-950 dark:text-amber-100">
           <PackageOpen className="h-6 w-6 shrink-0" aria-hidden="true" />
-          <div><p className="font-bold">Levantamento pendente no economato</p><p className="text-sm">Confirme a entrega dos produtos no economato. Os itens bloqueados serão liberados automaticamente após a confirmação.</p></div>
+          <div><p className="font-bold">Levantamento registado no economato</p><p className="text-sm">A entrega no economato continua pendente. Pode preparar e entregar o pedido normalmente.</p></div>
         </div>}
         {visibleItems.map(item => {
           const pending = pendingItems.has(item.id);
@@ -63,7 +63,6 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
           const status = rawStatus in {
             pendente: true, em_preparacao: true, pronto: true, entregue: true,
           } ? rawStatus as 'pendente' | 'em_preparacao' | 'pronto' | 'entregue' : 'pendente';
-          const blocked = Boolean(item.awaitingStockPickup && status !== 'pronto' && status !== 'entregue');
           const state = {
             pendente: { label: 'Pendente', next: 'em_preparacao' as const, action: 'Iniciar preparação', icon: <Play className="h-4 w-4" />, style: 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-slate-900' },
             em_preparacao: { label: 'Em preparação', next: 'pronto' as const, action: 'Marcar pronto', icon: <ChefHat className="h-4 w-4" />, style: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
@@ -83,17 +82,16 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
               {item.canceled && <p className="text-xs text-destructive">Cancelado</p>}
             </div>
             {item.areaName && <Badge variant="outline">{item.areaName}</Badge>}
-            {!item.canceled && !blocked && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
-            {blocked && !item.canceled && <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">Aguarda economato</span>}
-            {!item.readOnly && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending || blocked} title={blocked ? 'Aguarda confirmação de entrega pelo economato' : undefined} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
-              {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : blocked ? <LockKeyhole className="mr-1.5 h-4 w-4 text-amber-700" /> : state.icon}{state.action}
+            {!item.canceled && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
+            {!item.readOnly && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
+              {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : state.icon}{state.action}
             </Button>}
           </div>;
         })}
         {!showAllItems && !expanded && order.items.length > 3 && <Button variant="ghost" size="sm" className="w-full text-xs" onClick={() => onToggleExpand(order.id)}>Ver mais {order.items.length - 3} itens</Button>}
         {readyToDeliver && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">Todos os itens estão prontos. Marque-os como <strong>Entregue</strong> para concluir o pedido.</p>}
         {allDelivered && !canFinish && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">Todos os itens foram entregues, mas o seu perfil não pode concluir o pedido. Peça ao administrador para ativar <strong>Pedidos — concluir atendimento</strong> no role.</p>}
-        {canFinish && allDelivered && <Button className="mt-3 w-full bg-sky-700 hover:bg-sky-800" disabled={finishing || order.awaitingStockPickup} onClick={() => onFinish(order)}>
+        {canFinish && allDelivered && <Button className="mt-3 w-full bg-sky-700 hover:bg-sky-800" disabled={finishing} onClick={() => onFinish(order)}>
           {finishing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Fechar pedidos entregues
         </Button>}
       </CardContent>

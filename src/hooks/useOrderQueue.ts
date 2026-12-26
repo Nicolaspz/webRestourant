@@ -90,10 +90,6 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
       toast.info('Aguarde a atualização do item anterior antes de marcar outro.', { toastId: 'preparing-item' });
       return;
     }
-    if ((status === 'pronto' || status === 'entregue') && orders.some(order => order.items.some(item => item.id === itemId && (item.awaitingStockPickup ?? order.awaitingStockPickup)))) {
-      toast.warning('Aguarda entrega pelo economato. A marcação será ativada após a confirmação.');
-      return;
-    }
     const previousItem = orders.flatMap(order => order.items).find(item => item.id === itemId);
     preparing.current = true;
     setPendingItems(current => new Set(current).add(itemId));
@@ -120,10 +116,6 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
 
   const finishOrders = useCallback(async (group: GroupedOrder) => {
     if (!organizationId || pendingTables.has(group.id)) return;
-    if (group.awaitingStockPickup) {
-      toast.warning('Confirme a entrega pelo economato antes de fechar os pedidos.');
-      return;
-    }
     setPendingTables(current => new Set(current).add(group.id));
     const snapshot = orders;
     setOrders(current => current.filter(order => !group.orderIds.includes(order.id)));
