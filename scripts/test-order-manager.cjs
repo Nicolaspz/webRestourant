@@ -31,3 +31,19 @@ test('overlapping attendance queries keep the original order IDs without duplica
  assert.equal(result[0].sourceOrderId,'first');
  assert.equal(result[1].sourceOrderId,'second');
 });
+
+const labelContext={exports:{}};
+vm.runInNewContext(ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../src/utils/managedItemLabel.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,labelContext);
+const {managedItemLabel,managedItemPrice}=labelContext.exports;
+test('same mufete remains distinguishable by chosen fish and recorded unit price in cancellation confirmation',()=>{
+ const first={Product:{name:'Mufete'},selectedIngredient:{name:'Garoupa'},unitPrice:'15000'};
+ const second={Product:{name:'Mufete'},selectedIngredient:{name:'Cacusso'},unitPrice:8000};
+ assert.ok(managedItemLabel(first).includes('Garoupa'));assert.ok(managedItemLabel(second).includes('Cacusso'));
+ assert.notEqual(managedItemLabel(first),managedItemLabel(second));assert.ok(managedItemPrice(first).endsWith('Kz'));
+ assert.equal(managedItemPrice({unitPrice:null}),'Preço não registado');assert.notEqual(managedItemPrice({unitPrice:0}),'Preço não registado');
+});
+test('loading identical products preserves separate item IDs, fish and saved prices',async()=>{
+ const items=[{id:'fish-a',Product:{name:'Mufete'},selectedIngredient:{name:'Garoupa'},unitPrice:'15000'},{id:'fish-b',Product:{name:'Mufete'},selectedIngredient:{name:'Cacusso'},unitPrice:'8000'}];
+ const result=await loadManagedOrderItems(['order'],async()=>items);
+ assert.equal(result.length,2);assert.equal(result[0].unitPrice,'15000');assert.equal(result[1].selectedIngredient.name,'Cacusso');
+});

@@ -1,3 +1,4 @@
+import { managedItemLabel, managedItemPrice } from '@/utils/managedItemLabel';
 import { useAccess } from '@/contexts/AccessContext';
 import { useState, useEffect } from 'react';
 import {
@@ -35,6 +36,8 @@ interface Product {
 }
 
 interface OrderItem {
+    selectedIngredient?: {name:string} | null;
+    unitPrice?: number | string | null;
     id: string;
     amount: number;
     product: Product;
@@ -151,7 +154,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
     async function handleDecreaseQuantity(item: OrderItem) {
         if (item.amount <= 1) {
             // Se for 1, a ação deve ser cancelar o item (Abre Modal de Motivo)
-            setCancelModalItem({ id: item.id, name: item.product?.name || item.Product?.name || 'Produto' });
+            setCancelModalItem({ id: item.id, name: managedItemLabel(item) });
             return;
         }
 
@@ -219,6 +222,10 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                         {isCanceled && <Badge variant="destructive" className="text-[10px] h-5 px-1">Cancelado</Badge>}
                                                         {isPrepared && !isCanceled && <Badge variant="secondary" className="text-[10px] bg-green-100 text-green-800 hover:bg-green-100 h-5 px-1 border-green-200">{item.deliveredAt ? 'Entregue' : 'Preparado'}</Badge>}
                                                     </div>
+                                                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                                                        {item.selectedIngredient && <span className="font-semibold text-sky-800 dark:text-sky-200">Peixe: {item.selectedIngredient.name}</span>}
+                                                        <span className="font-medium">Preço unitário: {managedItemPrice(item)}</span>
+                                                    </div>
                                                     <div className="text-xs text-muted-foreground mt-1">
                                                         Pedido #{item.sourceOrderId?.slice(0, 8)} ·{' '}
                                                         {isCanceled ? "Estorno realizado" : item.deliveredAt ? "Entregue ao cliente" : isPrepared ? "Já enviado à cozinha" : "Pendente de preparo"}
@@ -231,7 +238,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                     {!isCanceled && isPrepared && canRemovePreparedItem && <Button
                                                         variant="ghost" size="icon" className="text-red-600" disabled={processing}
                                                         title="Cancelar item preparado ou entregue (teste)"
-                                                        onClick={() => setCancelModalItem({ id: item.id, name: product?.name || 'Produto' })}
+                                                        onClick={() => setCancelModalItem({ id: item.id, name: managedItemLabel(item) })}
                                                     ><Trash2 className="h-4 w-4" /></Button>}
                                                     {/* Quantidade Control */}
                                                     {!isCanceled && !isPrepared && canUpdate && (
@@ -276,7 +283,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                                 size="icon"
                                                                 className="text-muted-foreground hover:text-blue-600 hover:bg-blue-50 h-8 w-8 ml-2"
                                                                 disabled={processing || isProcessingThis || !canUpdate}
-                                                                onClick={() => setSubstituteModalItem({ id: item.id, name: product?.name || 'Produto' })}
+                                                                onClick={() => setSubstituteModalItem({ id: item.id, name: managedItemLabel(item) })}
                                                                 title="Substituir item por outro"
                                                             >
                                                                 <RefreshCw className="w-4 h-4" />
@@ -286,7 +293,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
                                                                 size="icon"
                                                                 className="text-muted-foreground hover:text-red-600 hover:bg-red-50 h-8 w-8"
                                                                 disabled={processing || isProcessingThis || !canRemove}
-                                                                onClick={() => setCancelModalItem({ id: item.id, name: product?.name || 'Produto' })}
+                                                                onClick={() => setCancelModalItem({ id: item.id, name: managedItemLabel(item) })}
                                                                 title="Cancelar item"
                                                             >
                                                                 <Trash2 className="w-4 h-4" />

@@ -7,8 +7,9 @@ const tag=({children,...props})=>React.createElement('div',{},children);
 test('pending kitchen items show full descriptions notes and fish before preparation, including the fourth item',()=>{
  const icons=new Proxy({},{get:()=>()=>null});
  const {OrderCard}=load('src/components/dashboard/order/OrderCard.tsx',{'lucide-react':icons,'@/components/ui/badge':{Badge:tag},'@/components/ui/button':{Button:tag},'@/components/ui/card':{Card:tag,CardContent:tag,CardDescription:tag,CardHeader:tag,CardTitle:tag}});
- const items=Array.from({length:4},(_,i)=>({id:String(i),amount:1,prepared:false,status:'pendente',Product:{name:'Prato '+i,description:'Descrição '+i},notes:'Sem sal '+i,selectedIngredient:{name:'Garoupa '+i}}));
+ const items=Array.from({length:4},(_,i)=>({id:String(i),sourceOrderId:'order-123',orderedAt:'2026-12-27T10:00:00Z',waiterName:'Manuel',amount:1,prepared:false,status:'pendente',Product:{name:'Prato '+i,description:'Descrição '+i},notes:'Sem sal '+i,selectedIngredient:{name:'Garoupa '+i}}));
  const html=renderToStaticMarkup(React.createElement(OrderCard,{order:{id:'m',name:'Mesa 1',created_at:new Date().toISOString(),items,orderIds:['o']},showAllItems:true,expanded:false,pendingItems:new Set(),finishing:false,onToggleExpand(){},onUpdateStatus(){},onFinish(){}}));
+ assert.ok(html.includes('Manuel'));assert.ok(html.includes('11:00'));assert.ok(html.includes('whitespace-nowrap'));
  for(let i=0;i<4;i++){assert.ok(html.includes('Descrição '+i));assert.ok(html.includes('Sem sal '+i));assert.ok(html.includes('Garoupa '+i));}
 });
 test('closure PDF paginates long product lists on thermal and A4 paper without losing last product',async()=>{

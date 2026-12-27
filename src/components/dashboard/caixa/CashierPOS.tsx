@@ -145,6 +145,19 @@ export function CashierPOS({
     return () => { clearTimeout(timer); socket.off('orders_refresh', refresh); };
   }, [socket, organizationId, onRefreshMesas, isWaiter, productEntryOpen, selectedMesaId, loadMesaOrders]);
 
+  async function deliverWholeOrder(order: MesaOrder) {
+    if (busy || !can('orders.finish') || !selectedMesaId) return;
+    if (!window.confirm('Confirmar a entrega de todos os produtos deste pedido? Esta ação não fecha nem cobra a mesa.')) return;
+    setBusy(true);
+    try {
+      await api.put('/orders/finish-many', {orderIds:[order.id],organizationId});
+      toast.success('Pedido entregue. A mesa continua aberta.');
+      await loadMesaOrders(selectedMesaId);
+      await onRefreshMesas();
+    } catch(error:any) {toast.error(error.response?.data?.error || 'Não foi possível entregar o pedido.');}
+    finally {setBusy(false);}
+  }
+
   const selectedMesa = mesas.find(mesa => mesa.id === selectedMesaId);
   const cart = selectedMesa ? carts[selectedMesa.id] || [] : [];
   const categories = useMemo(() => ['Todas', ...Array.from(new Set(products.map(product => product.Category?.name || 'Sem categoria'))).sort((a, b) => a.localeCompare(b, 'pt'))], [products]);
@@ -330,7 +343,7 @@ export function CashierPOS({
 
           <aside className="flex min-w-0 flex-col rounded-2xl border bg-background shadow-sm lg:sticky lg:top-4 lg:max-h-[calc(100dvh-7rem)]">
             <div className="border-b p-4"><h2 className="font-semibold">Pedido da Mesa {selectedMesa.number}</h2><p className="text-xs text-muted-foreground">{cart.reduce((sum, line) => sum + line.quantity, 0)} artigo(s) no novo pedido</p></div>
-            {isWaiter && <div className="border-b p-4"><div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-semibold">Pedidos enviados</h3><Button type="button" variant="ghost" size="sm" onClick={() => void loadMesaOrders(selectedMesa.id)}>Atualizar</Button></div><div className="max-h-40 space-y-2 overflow-y-auto">{mesaOrders.flatMap(order => order.items.filter(item => !item.canceled).map(item => {
+            {isWaiter && <div className="border-b p-4"><div className="mb-2 flex items-center justify-between"><h3 className="text-sm font-semibold">Pedidos enviados</h3><Button type="button" variant="ghost" size="sm" onClick={() => void loadMesaOrders(selectedMesa.id)}>Atualizar</Button></div>{can('orders.finish') && mesaOrders.filter(order => !order.draft && order.items.some(item => !item.canceled && !item.deliveredAt)).map(order => <div key={order.id} className="mb-2 rounded-lg border p-2"><p className="text-xs">Pedido #{order.id.slice(0,8)}</p><Button type="button" size="sm" className="mt-1 w-full" disabled={busy || order.items.some(item => !item.canceled && !item.deliveredAt && !item.prepared)} onClick={() => void deliverWholeOrder(order)}>Entregar pedido completo</Button>{order.items.some(item => !item.canceled && !item.deliveredAt && !item.prepared) && <p className="mt-1 text-xs text-muted-foreground">Aguarda preparação dos produtos.</p>}</div>)}<div className="max-h-40 space-y-2 overflow-y-auto">{mesaOrders.flatMap(order => order.items.filter(item => !item.canceled).map(item => {
               const status = item.deliveredAt ? 'Entregue' : item.status === 'em_preparacao' ? 'Em preparação' : item.prepared || item.status === 'pronto' ? 'Pronto' : order.draft ? 'Por enviar' : 'Pendente';
               const color = status === 'Entregue' ? 'bg-sky-100 text-sky-800' : status === 'Pronto' ? 'bg-emerald-100 text-emerald-800' : status === 'Em preparação' ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700';
               return <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-sm"><span className="min-w-0 truncate">{item.amount}× {item.Product?.name || 'Produto'}{item.selectedIngredient ? ` — ${item.selectedIngredient.name}` : ''}</span><Badge className={`shrink-0 ${color}`}>{status}</Badge></div>;

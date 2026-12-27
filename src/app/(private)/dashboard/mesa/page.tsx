@@ -1,4 +1,5 @@
 'use client';
+import { TableInvoiceHistory } from '@/components/dashboard/mesas/TableInvoiceHistory';
 import {useAccess} from '@/contexts/AccessContext';
 
 import { useState, useEffect, useContext } from 'react';
@@ -252,7 +253,7 @@ export default function GerenciamentoMesasPage() {
   if (isLoading) return <CenterScreenLoader />;
 
   if (user && can('orders.read') && can('orders.create') && !['SUPER ADMIN', 'ADMIN', 'CAIXA'].includes(user.role || "")) {
-    return <CashierPOS
+    return <><TableInvoiceHistory mesas={mesas} organizationId={user.organizationId || ''} /><CashierPOS
       mode="waiter"
       organizationId={user.organizationId || ''}
       userId={user.id}
@@ -262,12 +263,13 @@ export default function GerenciamentoMesasPage() {
       onRefreshMesas={fetchMesas}
       onOpenCheckout={() => undefined}
       onPrintConsumption={() => undefined}
-    />;
+    /></>;
   }
 
   return (
     <div className="container mx-auto p-6">
       <Header />
+      <TableInvoiceHistory mesas={mesas} organizationId={user?.organizationId || ''} />
 
       <MesaStatusTabs
         actions={can('tables.create') ? <TableAreaDialog onCreate={criarMesa} /> : undefined}

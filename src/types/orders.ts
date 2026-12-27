@@ -1,4 +1,7 @@
 export type OrderItem = {
+  sourceOrderId?: string;
+  orderedAt?: string;
+  waiterName?: string;
   readOnly?: boolean;
   canDeliverFish?: boolean;
   unitPrice?: number;
@@ -21,6 +24,7 @@ export type OrderItem = {
 };
 
 export type Order = {
+  User?: {name:string} | null;
   pendingStockAreas?: (string | null)[];
   awaitingStockPickup?: boolean;
   id: string;

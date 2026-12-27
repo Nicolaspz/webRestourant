@@ -20,17 +20,19 @@ export async function printPdf(blob: Blob): Promise<void> {
     const firstViewport = firstPage.getViewport({ scale: 1 });
     const mm = (points: number) => points * 25.4 / 72;
     style.textContent = `@page { size: ${mm(firstViewport.width)}mm ${mm(firstViewport.height)}mm; margin: 0; }
-      html, body { margin: 0; padding: 0; } canvas { display: block; break-after: page; } canvas:last-child { break-after: auto; }`;
+      html, body { margin: 0; padding: 0; } canvas { display: block; margin: 0; padding: 0; break-inside: avoid; break-after: auto; } canvas + canvas { break-before: page; }`;
     doc.head.appendChild(style);
     for (let index = 1; index <= pdf.numPages; index++) {
       const page = index === 1 ? firstPage : await pdf.getPage(index);
       const size = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale: 300 / 72 });
+      // Cap long roll raster sizes for older POS browsers.
+      const scale = Math.min(300 / 72, 30000 / size.height, Math.sqrt(12000000 / (size.width * size.height)));
+      const viewport = page.getViewport({ scale });
       const canvas = doc.createElement('canvas');
       canvas.width = Math.ceil(viewport.width);
       canvas.height = Math.ceil(viewport.height);
       canvas.style.width = `${mm(size.width)}mm`;
-      canvas.style.height = `${mm(size.height)}mm`;
+      canvas.style.height = `${Math.max(1, mm(size.height) - 0.6)}mm`;
       doc.body.appendChild(canvas);
       await page.render({ canvas, viewport, intent: 'print' }).promise;
       page.cleanup();

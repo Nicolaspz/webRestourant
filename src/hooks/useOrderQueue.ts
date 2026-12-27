@@ -24,7 +24,7 @@ function groupOrders(orders: Order[], area: OrderQueueArea): GroupedOrder[] {
       id: groupKey, name: table == null ? (order.name || "Takeaway") : `Mesa ${table}`, created_at: order.created_at,
       Session: order.Session, items: [], orderIds: [], allPrepared: true,
     };
-    group.items.push(...visibleItems.map(item => ({ ...item, awaitingStockPickup: item.awaitingStockPickup ?? Boolean(order.awaitingStockPickup) })));
+    group.items.push(...visibleItems.map(item => ({ ...item, sourceOrderId: order.id, orderedAt: order.created_at, waiterName: order.User?.name || 'Não identificado', awaitingStockPickup: item.awaitingStockPickup ?? Boolean(order.awaitingStockPickup) })));
     group.awaitingStockPickup = Boolean(group.awaitingStockPickup || order.awaitingStockPickup);
     group.orderIds.push(order.id);
     group.allPrepared = Boolean(group.allPrepared) && order.items.every(item => item.prepared || item.canceled);
