@@ -340,6 +340,8 @@ const Caixa = () => {
     }
   };
 
+  const mesasEmAtendimento = mesas.filter(mesa => mesa.status === 'ocupada' && Boolean(mesa.sessaoAtiva?.id));
+
   return (
     <div className="space-y-6">
       <div className={isCashier ? 'w-full' : 'max-w-[90vw] mx-auto space-y-6'}>
@@ -381,8 +383,8 @@ const Caixa = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {loading ? (
                   <p>A carregar mesas...</p>
-                ) : mesas.length > 0 ? (
-                  mesas.map(mesa => (
+                ) : mesasEmAtendimento.length > 0 ? (
+                  mesasEmAtendimento.map(mesa => (
                     <Card key={mesa.id} className="hover:shadow-md transition-shadow border-2">
                       <CardHeader className="pb-2">
                         <div className="flex justify-between items-center">
