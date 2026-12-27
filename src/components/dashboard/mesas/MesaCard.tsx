@@ -91,25 +91,16 @@ const MesaCard = ({ mesa, user, onReservar, onFecharMesa, onEliminarMesa, onFact
                   Consultar Consumo
                 </Button>
 
-                {mesa.podeFechar ? (
+                {(
                   <Button variant="destructive" size="sm" disabled={!can("invoices.pay")} onClick={() => onFecharMesa(mesa.id)}>
                     <X className="h-4 w-4 mr-1" />
                     Fechar Mesa
                   </Button>
-                ) : null}
+                )}
               </div>
               {can('transfers.create') && <MesaTransferDialog mesa={mesa} mesas={mesas} onComplete={onTransferComplete} />}
 
-              {/* Aviso quando não pode fechar */}
-              {!mesa.podeFechar && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  {mesa.temPedidoEmDraft
-                    ? '⚠ Há pedidos não enviados à cozinha.'
-                    : mesa.temItensPendentes
-                      ? '⚠ Aguardando preparação de itens na cozinha.'
-                      : null}
-                </p>
-              )}
+
             </div>
           )}
 

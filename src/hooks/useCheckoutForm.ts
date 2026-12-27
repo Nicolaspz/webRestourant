@@ -38,7 +38,7 @@ export function useCheckoutForm(total: number) {
   }, [method, paymentInput, remaining]);
 
   const removePayment = useCallback((index: number) => setPayments(current => current.filter((_, itemIndex) => itemIndex !== index)), []);
-  const canConfirm = useCallback((hasPendingItems: boolean) => !hasPendingItems && customerValid && (
+  const canConfirm = useCallback((_hasPendingItems: boolean) => customerValid && (
     (!isSplit && method !== null && (method !== 'dinheiro' || (cashReceived !== '' && Number(cashReceived) >= total))) ||
     (isSplit && Math.abs(remaining) < 0.01 && payments.length > 0)
   ), [cashReceived, customerValid, isSplit, method, payments.length, remaining, total]);

@@ -261,7 +261,7 @@ export default function ModalPagamento({
                                             </div>
                                             <div>
                                                 <p className="font-bold mb-0.5">Pedidos ainda na cozinha</p>
-                                                <p className="opacity-80">Pode avançar com o fecho, mas recorde-se que alguns itens ainda não foram marcados como preparados.</p>
+                                                <p className="opacity-80">Ao fechar a mesa, estes itens serão concluídos e marcados como entregues automaticamente.</p>
                                             </div>
                                         </div>
                                     )}
@@ -396,7 +396,7 @@ export default function ModalPagamento({
                                     <div><p className="text-sm font-bold">Pagamento por link</p><p className="text-xs text-muted-foreground">O cliente paga no checkout seguro; a mesa permanece aberta até ao webhook confirmar.</p></div>
                                     <div className="flex gap-2">
                                         <Input value={phoneNumber} onChange={event => setPhoneNumber(event.target.value)} placeholder="Telefone do cliente" inputMode="tel" />
-                                        <Button type="button" onClick={handleSendPaymentLink} disabled={referencePending || sendingLink || temItensPendentes} className="shrink-0">
+                                        <Button type="button" onClick={handleSendPaymentLink} disabled={referencePending || sendingLink} className="shrink-0">
                                             {sendingLink ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}<span className="ml-2 hidden sm:inline">Enviar link</span>
                                         </Button>
                                     </div>
@@ -489,7 +489,7 @@ export default function ModalPagamento({
                             {temItensPendentes && (
                                 <div className="p-3 border border-destructive/20 bg-destructive/5 rounded-xl text-center animate-pulse">
                                     <p className="text-[10px] text-destructive font-black uppercase tracking-wider flex items-center justify-center gap-2">
-                                        🔒 BLOQUEADO: Cozinha em progresso
+                                        Ao fechar, os itens pendentes serão concluídos e marcados como entregues.
                                     </p>
                                 </div>
                             )}
