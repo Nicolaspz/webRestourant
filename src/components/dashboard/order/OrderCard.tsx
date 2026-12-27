@@ -66,8 +66,8 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
             pendente: true, em_preparacao: true, pronto: true, entregue: true,
           } ? rawStatus as 'pendente' | 'em_preparacao' | 'pronto' | 'entregue' : 'pendente';
           const state = {
-            pendente: { label: 'Pendente', next: 'pronto' as const, action: 'Preparar', icon: <Play className="h-4 w-4" />, style: 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-slate-900' },
-            em_preparacao: { label: 'Em preparação', next: 'pronto' as const, action: 'Preparar', icon: <ChefHat className="h-4 w-4" />, style: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
+            pendente: { label: 'Pendente', next: 'em_preparacao' as const, action: 'Iniciar preparação', icon: <Play className="h-4 w-4" />, style: 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-slate-900' },
+            em_preparacao: { label: 'Em preparação', next: 'pronto' as const, action: 'Concluir preparação', icon: <ChefHat className="h-4 w-4" />, style: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
             pronto: { label: 'Pronto', next: 'entregue' as const, action: 'Marcar entregue', icon: <CircleCheck className="h-4 w-4" />, style: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' },
             entregue: { label: 'Entregue', next: null, action: 'Entregue', icon: <PackageCheck className="h-4 w-4" />, style: 'border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200' },
           }[status];
