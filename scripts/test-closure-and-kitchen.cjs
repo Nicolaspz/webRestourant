@@ -28,3 +28,12 @@ test('grill fish display cannot prepare or deliver the parent dish',()=>{
  assert.ok(!html.includes('Marcar entregue'));
  assert.ok(!html.includes('Fechar pedidos entregues'));
 });
+
+
+test('grill shows its own deliver action without requiring the dish to be prepared',()=>{
+ const icons=new Proxy({},{get:()=>()=>null});
+ const {OrderCard}=load('src/components/dashboard/order/OrderCard.tsx',{'lucide-react':icons,'@/components/ui/badge':{Badge:tag},'@/components/ui/button':{Button:tag},'@/components/ui/card':{Card:tag,CardContent:tag,CardDescription:tag,CardHeader:tag,CardTitle:tag}});
+ const item={id:'fish:line:g',sourceItemId:'line',amount:1,readOnly:true,canDeliverFish:true,sourceProductName:'Mufete',prepared:false,status:'pendente',Product:{name:'Garoupa'}};
+ const html=renderToStaticMarkup(React.createElement(OrderCard,{order:{id:'m',name:'Mesa 8',created_at:new Date().toISOString(),items:[item],orderIds:['o']},showAllItems:true,expanded:false,pendingItems:new Set(),finishing:false,onToggleExpand(){},onUpdateStatus(){},onFinish(){}}));
+ assert.ok(html.includes('Marcar entregue'));assert.ok(!html.includes('Iniciar preparação'));assert.ok(!html.includes('Fechar pedidos entregues'));
+});

@@ -1,5 +1,8 @@
 export type OrderItem = {
   readOnly?: boolean;
+  canDeliverFish?: boolean;
+  unitPrice?: number;
+  subtotal?: number;
   sourceItemId?: string;
   sourceProductName?: string;
   unit?: string;

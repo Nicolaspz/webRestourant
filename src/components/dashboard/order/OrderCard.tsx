@@ -75,7 +75,8 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
                 <p className={`whitespace-pre-wrap break-words text-sm font-medium ${item.canceled ? 'line-through' : ''}`}>{item.amount}{item.readOnly && item.unit ? ` ${item.unit}` : "×"} {item.Product.name}</p>
 
               </div>
-              {item.readOnly && <p className="mt-1 text-sm font-semibold">Para: {item.sourceProductName} · Acompanhar preparação</p>}
+              {item.readOnly && item.unitPrice !== undefined && <p className="mt-1 text-sm font-semibold">Preço: {Number(item.unitPrice).toLocaleString('pt-AO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Kz</p>}
+              {item.readOnly && <p className="mt-1 text-sm font-semibold">Para: {item.sourceProductName}</p>}
               {item.Product.description?.trim() && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{item.Product.description}</p>}
               {item.selectedIngredient && <p className="mt-1 text-xs font-semibold text-sky-800 dark:text-sky-200">Peixe escolhido: {item.selectedIngredient.name}</p>}
               {item.notes && <p className="whitespace-pre-wrap break-words text-sm font-semibold text-amber-700">Observação: {item.notes}</p>}
@@ -83,6 +84,7 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
             </div>
             {item.areaName && <Badge variant="outline">{item.areaName}</Badge>}
             {!item.canceled && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
+            {item.canDeliverFish && !item.canceled && <Button variant="outline" size="sm" disabled={!canPrepare || pending} onClick={() => onUpdateStatus(item.id, 'entregue')} aria-label={`Entregar peixe: ${item.Product.name}`}>{pending ? 'A confirmar...' : 'Marcar entregue'}</Button>}
             {!item.readOnly && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
               {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : state.icon}{state.action}
             </Button>}

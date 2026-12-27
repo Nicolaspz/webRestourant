@@ -16,6 +16,9 @@ export const ordersService = {
     const response = await api.get(areaId ? '/area-orders/'+encodeURIComponent(areaId) : '/orders', { params: { organizationId } });
     return response.data;
   },
+  deliverFish(itemId: string, areaId: string, organizationId: string) {
+    return api.put(`/area-orders/${encodeURIComponent(areaId)}/items/${encodeURIComponent(itemId)}`, {fishDelivery:true}, {params:{organizationId}});
+  },
   togglePrepared(itemId: string, prepared: boolean, organizationId: string, areaId?: string) {
     return api.put(areaId ? `/area-orders/${encodeURIComponent(areaId)}/items/${itemId}` : `/items/${itemId}/toggle-prepared`, { prepared }, { params: { organizationId } });
   },

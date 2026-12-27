@@ -85,7 +85,7 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
 
   const updateItemStatus = useCallback(async (itemId: string, status: 'pendente' | 'em_preparacao' | 'pronto' | 'entregue') => {
     if (!organizationId) return;
-    if (orders.some(order => order.items.some(item => item.id === itemId && item.readOnly))) return;
+    if (orders.some(order => order.items.some(item => item.id === itemId && item.readOnly && !item.canDeliverFish))) return;
     if (preparing.current) {
       toast.info('Aguarde a atualização do item anterior antes de marcar outro.', { toastId: 'preparing-item' });
       return;
@@ -98,7 +98,10 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
     suppressSocketUntil.current = Date.now() + 900;
     try {
       const itemAreaId = orders.flatMap(order=>order.items).find(item=>item.id===itemId)?.areaId;
-      await ordersService.updateItemStatus(itemId, status, organizationId, area.startsWith('area:') ? itemAreaId || area.slice(5) : undefined);
+      if (previousItem?.canDeliverFish && previousItem.sourceItemId && itemAreaId) {
+        await ordersService.deliverFish(previousItem.sourceItemId, itemAreaId, organizationId);
+        setOrders(current => current.map(order => ({...order, items: order.items.filter(item => item.id !== itemId)})));
+      } else await ordersService.updateItemStatus(itemId, status, organizationId, area.startsWith('area:') ? itemAreaId || area.slice(5) : undefined);
     } catch (error: any) {
       if (previousItem) setOrders(current => current.map(order => ({ ...order, items: order.items.map(item => item.id === itemId ? previousItem : item) })));
       const serverMessage = error.response?.data?.error || error.response?.data?.message;
