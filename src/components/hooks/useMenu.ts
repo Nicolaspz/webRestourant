@@ -1,3 +1,4 @@
+import { comparePopularProducts } from '@/utils/posProductSearch';
 import { useState, useEffect, useContext, useCallback, useMemo, useRef } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import { AuthContext } from "@/contexts/AuthContext";
@@ -47,7 +48,10 @@ const groupProducts = (products: Product[]) => {
     return result;
   }, {});
 
-  return Object.fromEntries(Object.entries(grouped).sort(([a], [b]) => {
+  for(const items of Object.values(grouped)) items.sort(comparePopularProducts);
+  return Object.fromEntries(Object.entries(grouped).sort(([a, itemsA], [b, itemsB]) => {
+    const difference = itemsB.reduce((sum,p)=>sum+(p.orderCount||0),0)-itemsA.reduce((sum,p)=>sum+(p.orderCount||0),0);
+    if(difference) return difference;
     const priorityA = PRIORITY_CATEGORIES.indexOf(a);
     const priorityB = PRIORITY_CATEGORIES.indexOf(b);
     if (priorityA === -1 && priorityB === -1) return a.localeCompare(b, 'pt');

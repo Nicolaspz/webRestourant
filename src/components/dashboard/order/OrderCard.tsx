@@ -66,9 +66,9 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
             pendente: true, em_preparacao: true, pronto: true, entregue: true,
           } ? rawStatus as 'pendente' | 'em_preparacao' | 'pronto' | 'entregue' : 'pendente';
           const state = {
-            pendente: { label: 'Pendente', next: 'em_preparacao' as const, action: 'Iniciar preparação', icon: <Play className="h-4 w-4" />, style: 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-slate-900' },
-            em_preparacao: { label: 'Em preparação', next: 'pronto' as const, action: 'Concluir preparação', icon: <ChefHat className="h-4 w-4" />, style: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
-            pronto: { label: 'Pronto', next: 'entregue' as const, action: 'Marcar entregue', icon: <CircleCheck className="h-4 w-4" />, style: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' },
+            pendente: { label: 'Pendente', next: 'em_preparacao' as const, action: item.canDeliverFish ? 'A preparar' : 'Iniciar preparação', icon: <Play className="h-4 w-4" />, style: 'border-slate-200 bg-slate-50 text-slate-700 dark:bg-slate-900' },
+            em_preparacao: { label: item.canDeliverFish ? 'A preparar' : 'Em preparação', next: 'pronto' as const, action: item.canDeliverFish ? 'Feito' : 'Concluir preparação', icon: <ChefHat className="h-4 w-4" />, style: 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200' },
+            pronto: { label: item.canDeliverFish ? 'Feito' : 'Pronto', next: 'entregue' as const, action: item.canDeliverFish ? 'Entregue' : 'Marcar entregue', icon: <CircleCheck className="h-4 w-4" />, style: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' },
             entregue: { label: 'Entregue', next: null, action: 'Entregue', icon: <PackageCheck className="h-4 w-4" />, style: 'border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200' },
           }[status];
           return <div key={item.id} className={`flex min-h-12 min-w-max flex-nowrap items-center gap-3 text-xs rounded-xl border px-3 py-2 ${item.canceled ? 'bg-destructive/5 opacity-60' : state.style}`}>
@@ -87,8 +87,7 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
             <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">Pedido #{(item.sourceOrderId || order.orderIds[0] || '').slice(0,8)} · {new Date(item.orderedAt || order.created_at).toLocaleTimeString('pt-PT', {timeZone:'Africa/Luanda', hour:'2-digit', minute:'2-digit'})} · {timeAgo(item.orderedAt || order.created_at, now)} · Garçom: {item.waiterName || 'Não identificado'}</span>
             {item.areaName && <Badge variant="outline">{item.areaName}</Badge>}
             {!item.canceled && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
-            {item.canDeliverFish && !item.canceled && <Button variant="outline" size="sm" disabled={!canPrepare || pending} onClick={() => onUpdateStatus(item.id, 'entregue')} aria-label={`Entregar peixe: ${item.Product.name}`}>{pending ? 'A confirmar...' : 'Marcar entregue'}</Button>}
-            {!item.readOnly && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
+            {(!item.readOnly || item.canDeliverFish) && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>
               {pending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : state.icon}{state.action}
             </Button>}
           </div>;

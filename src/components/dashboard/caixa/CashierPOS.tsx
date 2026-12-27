@@ -1,4 +1,5 @@
 'use client';
+import { filterPosProducts, popularCategories } from '@/utils/posProductSearch';
 import { useAccess } from '@/contexts/AccessContext';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ import { toast } from 'react-toastify';
 import { Armchair, ArrowLeft, CreditCard, Loader2, Minus, Plus, Printer, Search, Send, X } from 'lucide-react';
 
 type PosProduct = {
+  orderCount?: number;
   allowSalesWithoutStock?: boolean;
   id: string;
   name: string;
@@ -160,14 +162,8 @@ export function CashierPOS({
 
   const selectedMesa = mesas.find(mesa => mesa.id === selectedMesaId);
   const cart = selectedMesa ? carts[selectedMesa.id] || [] : [];
-  const categories = useMemo(() => ['Todas', ...Array.from(new Set(products.map(product => product.Category?.name || 'Sem categoria'))).sort((a, b) => a.localeCompare(b, 'pt'))], [products]);
-  const visibleProducts = useMemo(() => {
-    const search = productSearch.trim().toLocaleLowerCase('pt');
-    return products.filter(product => {
-      const categoryName = product.Category?.name || 'Sem categoria';
-      return (category === 'Todas' || category === categoryName) && (!search || `${product.name} ${product.description || ''} ${categoryName}`.toLocaleLowerCase('pt').includes(search));
-    });
-  }, [products, productSearch, category]);
+  const categories = useMemo(() => popularCategories(products), [products]);
+  const visibleProducts = useMemo(() => filterPosProducts(products, productSearch, category), [products, productSearch, category]);
   const visibleMesas = useMemo(() => {
     const search = mesaSearch.trim().toLocaleLowerCase('pt');
     const status = tableTab === 'ocupadas' ? 'ocupada' : 'livre';
@@ -334,8 +330,8 @@ export function CashierPOS({
         </div>
         <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_380px]">
           <section className="min-w-0 rounded-2xl border bg-background p-3 shadow-sm sm:p-4">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-semibold">Selecionar produtos</h2><p className="text-xs text-muted-foreground">Toque num produto para o adicionar ao pedido.</p></div><div className="relative w-full sm:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input autoComplete="off" value={productSearch} onChange={event => setProductSearch(event.target.value)} placeholder="Pesquisar produto" className="pl-9" /></div></div>
-            <div className="mb-4 flex gap-2 overflow-x-auto pb-1">{categories.map(option => <Button key={option} type="button" size="sm" variant={category === option ? 'default' : 'outline'} onClick={() => setCategory(option)} className="shrink-0">{option}</Button>)}</div>
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-lg font-semibold">Selecionar produtos</h2><p className="text-xs text-muted-foreground">Toque num produto para o adicionar ao pedido.</p></div><div className="relative w-full sm:max-w-sm"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input autoComplete="off" value={productSearch} onChange={event => { setProductSearch(event.target.value); setCategory('Todas'); }} placeholder="Pesquisar produto" className="pl-9" /></div></div>
+            <div className="mb-4 flex gap-2 overflow-x-auto pb-1">{categories.map(option => <Button key={option} type="button" size="sm" variant={category === option ? 'default' : 'outline'} onClick={() => { setCategory(option); setProductSearch(''); }} className="shrink-0">{option}</Button>)}</div>
             {productsLoading ? <div className="pos-product-grid">{Array.from({ length: 8 }, (_, index) => <div key={index} className="h-60 animate-pulse rounded-xl bg-muted" />)}</div>
               : visibleProducts.length ? <div className="pos-product-grid">{visibleProducts.map(product => <button key={product.id} type="button" disabled={!caixaAberto || busy} onClick={() => addProduct(product)} className="group overflow-hidden rounded-xl border bg-card text-left transition-all hover:border-primary hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"><ProductImage banner={product.banner} name={product.name} className="aspect-[4/3] w-full bg-muted object-cover" /><span className="block p-2.5"><span className="block truncate text-[11px] text-muted-foreground">{product.Category?.name || 'Sem categoria'}</span><span className="mt-1 block line-clamp-2 min-h-9 text-sm font-semibold">{product.name}</span><span className="mt-1.5 flex items-center justify-between gap-2"><span className="text-sm font-bold text-primary">{product.requiresFishSelection ? 'Preço definido no pedido' : `${money.format(amountOf(product))} Kz`}</span><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></span></span></span></button>)}</div>
               : <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">{productSearch ? 'Nenhum produto corresponde à pesquisa.' : 'Não há produtos disponíveis.'}</div>}

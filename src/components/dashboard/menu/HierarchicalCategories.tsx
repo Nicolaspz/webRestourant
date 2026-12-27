@@ -12,9 +12,16 @@ export function HierarchicalCategories({categories,activeCategory,onSelect,dark=
  const [categorySearch,setCategorySearch]=useState('');
  async function load(){setReady(false);setError(false);try{const {data}=await setupAPIClient().get('/category',{params:{organizationId,kind:'MENU'}});setCatalog(data.filter((c:Category)=>!c.kind||c.kind==='MENU'));setReady(true);}catch{setError(true);}}
  useEffect(()=>{setParentId(null);if(organizationId)void load();},[organizationId]);
+ const categoryRank=(category:Category)=>{
+  const names=[category.name,...catalog.filter(child=>child.parentId===category.id).map(child=>child.name)];
+  const indexes=names.map(name=>categories.indexOf(name)).filter(index=>index>=0);
+  return indexes.length?Math.min(...indexes):Number.MAX_SAFE_INTEGER;
+ };
  const roots=catalog.filter(c=>!c.parentId && (categories.includes(c.name)||catalog.some(child=>child.parentId===c.id&&categories.includes(child.name))));
+ roots.sort((a,b)=>categoryRank(a)-categoryRank(b));
  const extras=categories.filter(name=>!catalog.some(c=>c.name===name));
  const children=catalog.filter(c=>c.parentId===parentId && categories.includes(c.name));
+ children.sort((a,b)=>categoryRank(a)-categoryRank(b));
  const parent=catalog.find(c=>c.id===parentId);
  const style=(selected:boolean)=>`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${selected?'bg-amber-500 text-slate-950':dark?'bg-white/5 text-gray-300 hover:bg-white/10':'border bg-white text-slate-700 hover:bg-slate-100'}`;
  if(compact){

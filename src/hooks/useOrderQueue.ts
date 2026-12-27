@@ -99,8 +99,8 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
     try {
       const itemAreaId = orders.flatMap(order=>order.items).find(item=>item.id===itemId)?.areaId;
       if (previousItem?.canDeliverFish && previousItem.sourceItemId && itemAreaId) {
-        await ordersService.deliverFish(previousItem.sourceItemId, itemAreaId, organizationId);
-        setOrders(current => current.map(order => ({...order, items: order.items.filter(item => item.id !== itemId)})));
+        await ordersService.updateFishStatus(previousItem.sourceItemId, itemAreaId, organizationId, status);
+        if (status === 'entregue') setOrders(current => current.map(order => ({...order, items: order.items.filter(item => item.id !== itemId)})));
       } else await ordersService.updateItemStatus(itemId, status, organizationId, area.startsWith('area:') ? itemAreaId || area.slice(5) : undefined);
     } catch (error: any) {
       if (previousItem) setOrders(current => current.map(order => ({ ...order, items: order.items.map(item => item.id === itemId ? previousItem : item) })));
