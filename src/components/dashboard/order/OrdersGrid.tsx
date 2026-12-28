@@ -5,6 +5,7 @@ import { OrderCard } from './OrderCard';
 import type { GroupedOrder } from '@/types/orders';
 
 type Props = {
+  overdueMinutes?: number;
   showAllItems?: boolean;
   canPrepare?: boolean;
   canFinish?: boolean;

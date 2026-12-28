@@ -67,7 +67,7 @@ interface OrderManagerModalProps {
 
 export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }: OrderManagerModalProps) {
     const { can, access } = useAccess();
-    const canRemovePreparedItem = access?.role === 'SUPER ADMIN';
+    const canRemovePreparedItem = can('orders.delete') && can('orders.cancelPrepared');
     const [order, setOrder] = useState<OrderDetails | null>(null);
     const [loading, setLoading] = useState(false);
     const [processing, setProcessing] = useState(false);
@@ -237,7 +237,7 @@ export function OrderManagerModal({ isOpen, onClose, orderIds, onOrderUpdated }:
 
                                                     {!isCanceled && isPrepared && canRemovePreparedItem && <Button
                                                         variant="ghost" size="icon" className="text-red-600" disabled={processing}
-                                                        title="Cancelar item preparado ou entregue (teste)"
+                                                        title="Cancelar item preparado ou entregue"
                                                         onClick={() => setCancelModalItem({ id: item.id, name: managedItemLabel(item) })}
                                                     ><Trash2 className="h-4 w-4" /></Button>}
                                                     {/* Quantidade Control */}

@@ -38,3 +38,11 @@ for(const [status,label] of [['pendente','A preparar'],['em_preparacao','Feito']
  const html=renderToStaticMarkup(React.createElement(OrderCard,{order:{id:'m',name:'Mesa 8',created_at:new Date().toISOString(),items:[item],orderIds:['o']},showAllItems:true,expanded:false,pendingItems:new Set(),finishing:false,onToggleExpand(){},onUpdateStatus(){},onFinish(){}}));
  assert.ok(html.includes(label));assert.ok(!html.includes('Iniciar preparação'));assert.ok(!html.includes('Fechar pedidos entregues'));
 });
+
+test('overdue pending lines are highlighted while prepared lines are not',()=>{
+ const icons=new Proxy({},{get:()=>()=>null});
+ const {OrderCard}=load('src/components/dashboard/order/OrderCard.tsx',{'lucide-react':icons,'@/components/ui/badge':{Badge:tag},'@/components/ui/button':{Button:tag},'@/components/ui/card':{Card:tag,CardContent:tag,CardDescription:tag,CardHeader:tag,CardTitle:tag}});
+ const props={order:{id:'m',name:'Mesa 1',created_at:new Date(Date.now()-600000).toISOString(),items:[{id:'line',amount:1,prepared:false,status:'pendente',Product:{name:'Peixe'}}],orderIds:['o']},overdueMinutes:5,showAllItems:true,expanded:false,pendingItems:new Set(),finishing:false,onToggleExpand(){},onUpdateStatus(){},onFinish(){}};
+ let html=renderToStaticMarkup(React.createElement(OrderCard,props));assert.ok(html.includes('Sem acção'));assert.ok(html.includes('border-amber-500'));
+ props.order.items[0].status='em_preparacao';html=renderToStaticMarkup(React.createElement(OrderCard,props));assert.ok(!html.includes('Sem acção'));
+});

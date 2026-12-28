@@ -6,3 +6,9 @@ test('pending kitchen items do not block closing, while payment and customer val
  f.setCashReceived('1000');f=render();assert.equal(f.canConfirm(true),true);
  f.setCustomerType('empresa');f=render();assert.equal(f.canConfirm(true),false);
 });
+
+ test('split payments calculate remainder, cap cash at debt and preserve the invoice total',()=>{
+ const render=form();let f=render();f.toggleSplit();f=render();f.setMethod('cartao');f.setPaymentInput('400');f=render();assert.equal(f.addPayment(),null);f=render();assert.equal(f.remaining,600);assert.equal(f.canConfirm(false),false);
+ f.setMethod('dinheiro');f.setPaymentInput(String(f.remaining));f=render();assert.equal(f.addPayment(),null);f=render();assert.equal(f.remaining,0);assert.equal(f.canConfirm(false),true);assert.equal(f.buildPayload().valorPago,1000);
+ f.removePayment(1);f=render();assert.equal(f.remaining,600);f.setMethod('dinheiro');f.setPaymentInput('1000');f=render();assert.equal(f.addPayment(),null);f=render();assert.equal(f.payments[1].valor,600);assert.equal(f.remaining,0);
+ });

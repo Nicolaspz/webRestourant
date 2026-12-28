@@ -47,7 +47,7 @@ function buildDeclaration(data: any, paperWidth: PaperWidth, pageHeight = 297) {
   text('Valores declarados por método de pagamento', { center: true, size: thermal ? (width === 58 ? 7 : 8) : 10 });
   rule();
   text(`Operador: ${data.vendedor || '—'}`, { bold: true });
-  const openedAt = data.abertoEm ? new Date(data.abertoEm).toLocaleString('pt-PT') : '—';
+  const openedAt = data.abertoEm ? new Date(data.abertoEm).toLocaleString('pt-PT', {timeZone:'Africa/Luanda'}) : '—';
   text(`Abertura: ${openedAt}`);
   rule();
 
@@ -132,16 +132,17 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
     y += thermal ? 3 : 5;
   };
 
-  write('RESUMO DO FECHO DE CAIXA', { bold: true, center: true, size: thermal ? (width === 58 ? 8 : 10) : 17 });
-  write(data.declaradosPorMetodo ? 'Comparação da declaração com as vendas registadas' : 'Resumo das vendas registadas no turno', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
+  write(data.dia ? 'RESUMO DIÁRIO DE VENDAS' : 'RESUMO DO FECHO DE CAIXA', { bold: true, center: true, size: thermal ? (width === 58 ? 8 : 10) : 17 });
+  if (data.dia) write('Dia: '+data.dia.split('-').reverse().join('/')+' (Luanda)', {center:true});
+  write(data.dia ? 'Vendas e recebimentos do dia seleccionado' : data.declaradosPorMetodo ? 'Comparação da declaração com as vendas registadas' : 'Resumo das vendas registadas no turno', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
   rule();
   write(`Operador: ${data.vendedor || '—'}`, { bold: true });
   write(`Abertura: ${data.abertoEm ? new Date(data.abertoEm).toLocaleString('pt-PT') : '—'}`);
-  write(`Fecho: ${data.fechadoEm ? new Date(data.fechadoEm).toLocaleString('pt-PT') : new Date().toLocaleString('pt-PT')}`);
-  write(`Fundo inicial: ${money(Number(data.valorInicial))}`);
+  write(`Fecho: ${data.fechadoEm ? new Date(data.fechadoEm).toLocaleString('pt-PT', {timeZone:'Africa/Luanda'}) : new Date().toLocaleString('pt-PT')}`);
+  if (!data.dia) write(`Fundo inicial: ${money(Number(data.valorInicial))}`);
   rule();
 
-  write('PRODUTOS VENDIDOS NO TURNO', { bold: true });
+  write(data.dia ? 'PRODUTOS VENDIDOS NO DIA' : 'PRODUTOS VENDIDOS NO TURNO', { bold: true });
   write('Quantidade x preço unitário - desconto = subtotal');
   for (const item of data.produtosVendidos || []) {
     write(item.produto, { bold: true });
@@ -166,12 +167,12 @@ function buildClosureSummary(data: any, paperWidth: PaperWidth, pageHeight = 297
   }
 
   if (data.declaradosPorMetodo) write(`TOTAL DECLARADO: ${money(Number(data.totalDeclarado))}`, { bold: true });
-  write(`TOTAL DE VENDAS: ${money(Number(data.totalVendas))}`, { bold: true });
+  write(`${data.dia ? "TOTAL RECEBIDO" : "TOTAL DE VENDAS"}: ${money(Number(data.totalVendas))}`, { bold: true });
   if (data.declaradosPorMetodo) write(`DIFERENÇA TOTAL: ${money(Number(data.diferenca))}`, { bold: true });
-  write(`Esperado em dinheiro com fundo inicial: ${money(Number(data.totalEsperadoEmDinheiro))}`);
+  if (!data.dia) write(`Esperado em dinheiro com fundo inicial: ${money(Number(data.totalEsperadoEmDinheiro))}`);
   write(`Resultado: ${String(data.statusFinal || '').replace(/[📈📉🆗]/g, '').trim()}`);
   rule();
-  write(data.declaradosPorMetodo ? 'Resumo do turno para conferência entre valores declarados e valores registados.' : 'Resumo do turno encerrado, sem declaração manual de valores.', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
+  write(data.dia ? 'Produtos pela data de pagamento da factura. Recebimentos pela data de cada pagamento. Hora de Luanda.' : data.declaradosPorMetodo ? 'Resumo do turno para conferência entre valores declarados e valores registados.' : 'Resumo do turno encerrado, sem declaração manual de valores.', { center: true, size: thermal ? (width === 58 ? 6 : 7) : 9 });
 
   return { doc, contentHeight: y + (thermal ? 8 : 0) };
 }
@@ -182,4 +183,14 @@ export function createCashClosurePdf(data: any, paperWidth: PaperWidth) {
     ({ doc } = buildClosureSummary(data, paperWidth, Math.max(100, Math.ceil(contentHeight))));
   }
   return doc.output('blob');
+}
+
+export function saveCashClosurePdf(data:any, paperWidth:PaperWidth) {
+ const blob=createCashClosurePdf(data,paperWidth);
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');
+ link.href=url;
+ link.download=data.dia ? 'resumo-diario-'+data.dia+'.pdf' : 'fecho-caixa-'+String(data.fechadoEm||new Date().toISOString()).replace(/[^0-9A-Za-z-]/g,'-')+'.pdf';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
 }

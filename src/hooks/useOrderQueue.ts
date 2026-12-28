@@ -37,6 +37,7 @@ function groupOrders(orders: Order[], area: OrderQueueArea): GroupedOrder[] {
 export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'all') {
   const { socket } = useSocket();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loadedScope,setLoadedScope]=useState('');
   const [loading, setLoading] = useState(true);
   const [pendingItems, setPendingItems] = useState<Set<string>>(() => new Set());
   const [pendingTables, setPendingTables] = useState<Set<string>>(() => new Set());
@@ -50,9 +51,10 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
     if (!silent) {setLoading(true);setOrders([]);}
     try {
       const data = await ordersService.list(organizationId, area.startsWith('area:') ? area.slice(5) : undefined);
-      if (currentRequest === requestId.current) setOrders(data);
-    } catch {
-      setOrders([]);
+      if (currentRequest === requestId.current) {setOrders(data);setLoadedScope(organizationId+"|"+area);}
+    } catch (error:any) {
+      if(currentRequest !== requestId.current)return;
+      if(!silent || error?.response?.status===401 || error?.response?.status===403){setOrders([]);setLoadedScope('');}
       if (!silent) toast.error('Não foi possível carregar os pedidos.');
     } finally {
       if (currentRequest === requestId.current) setLoading(false);
@@ -144,5 +146,5 @@ export function useOrderQueue(organizationId?: string, area: OrderQueueArea = 'a
     if (area === 'all') return true;
     return order.pendingStockAreas?.some(name => name?.trim().toLocaleLowerCase() === (area === 'bar' ? 'bar' : 'cozinha')) ?? false;
   });
-  return { groupedOrders, hasPendingStockPickup, loading, pendingItems, pendingTables, refresh, updateItemStatus, finishOrders };
+  return { groupedOrders, loadedScope, hasPendingStockPickup, loading, pendingItems, pendingTables, refresh, updateItemStatus, finishOrders };
 }

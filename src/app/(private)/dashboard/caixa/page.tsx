@@ -5,6 +5,7 @@ import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { CancelTableAttendanceButton } from '@/components/dashboard/caixa/CancelTableAttendanceButton';
+import DailyCashReport from '@/components/dashboard/caixa/DailyCashReport';
 import CaixaHeader from '@/components/dashboard/caixa/CaixaHeader';
 import { AuthContext } from '@/contexts/AuthContext';
 import { setupAPIClient } from '@/services/api';
@@ -358,6 +359,7 @@ const Caixa = () => {
           </div>
         )}
 
+        {!isCashier && user?.organizationId && <DailyCashReport organizationId={user.organizationId} />}
         {!isCashier && <CaixaHeader
           selectedDate={selectedDate}
           onDateChange={setSelectedDate}

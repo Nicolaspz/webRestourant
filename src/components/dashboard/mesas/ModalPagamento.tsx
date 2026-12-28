@@ -28,6 +28,8 @@ interface ModalPagamentoProps {
     onSuccess: (dadosFechamento: any) => void | boolean | Promise<void | boolean>;
 }
 
+const shortcutButtonStyle = { backgroundColor: 'var(--secondary)', color: 'var(--secondary-foreground)', borderColor: 'var(--border)' };
+
 const METODOS: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
     { value: 'dinheiro', label: 'Dinheiro', icon: <Banknote className="h-5 w-5" /> },
     { value: 'cartao', label: 'Cartão', icon: <CreditCard className="h-5 w-5" /> },
@@ -341,8 +343,16 @@ export default function ModalPagamento({
                                                     />
                                                     <span className="absolute right-4 top-3 text-[10px] font-black text-muted-foreground">Kz</span>
                                                 </div>
-                                                <Button size="sm" onClick={addPagamento} className="px-6 rounded-xl shadow-md h-auto">ADD</Button>
+                                                <Button type="button" size="sm" onClick={addPagamento} disabled={!metodo || !valorInput || Number(valorInput) <= 0} style={{ backgroundColor: 'var(--primary)', color: 'var(--primary-foreground)' }} className="px-6 rounded-xl shadow-md h-auto">Adicionar</Button>
                                             </div>
+                                            <div className="flex flex-wrap gap-2">
+                                                <Button type="button" variant="outline" size="sm" style={shortcutButtonStyle} className="h-auto min-h-9 whitespace-normal text-left" onClick={() => setValorInput(String(Math.round(restante * 100) / 100))}>Preencher restante: {Math.max(0, restante).toLocaleString('pt-AO')} Kz</Button>
+                                                <Button type="button" variant="outline" size="sm" style={shortcutButtonStyle} className="h-auto min-h-9 whitespace-normal text-left" onClick={() => setValorInput(String(Math.round(restante * 50) / 100))}>Metade do restante</Button>
+                                            </div>
+                                            {valorInput && Number(valorInput) > 0 && <div aria-live="polite" className="rounded-xl border bg-background p-3 text-sm">
+                                                <p>Após adicionar: <strong>{Math.max(0, restante - Number(valorInput)).toLocaleString('pt-AO', {maximumFractionDigits: 2})} Kz por pagar</strong></p>
+                                                {metodo === 'dinheiro' && Number(valorInput) > restante && <p>Troco: <strong>{(Number(valorInput) - restante).toLocaleString('pt-AO', {maximumFractionDigits: 2})} Kz</strong></p>}
+                                            </div>}
                                         </div>
                                     )}
                                 </div>
@@ -379,6 +389,7 @@ export default function ModalPagamento({
                                                 />
                                                 <span className="absolute right-4 top-4 text-xs font-black text-muted-foreground/60">Kz</span>
                                             </div>
+                                            <Button type="button" variant="outline" size="sm" style={shortcutButtonStyle} className="h-auto min-h-9 whitespace-normal text-left" onClick={() => setTrocoPara(String(conta.totalGeral))}>Valor exacto: {conta.totalGeral.toLocaleString('pt-AO')} Kz</Button>
                                             {trocoPara && Number(trocoPara) >= conta.totalGeral && (
                                                 <div className="flex justify-between items-center bg-green-500/20 p-3 rounded-xl border border-green-500/30">
                                                     <span className="text-xs font-bold text-green-700 dark:text-green-400">Troco Disponível:</span>
@@ -519,7 +530,8 @@ export default function ModalPagamento({
                             <Button
                                 onClick={handleConfirmar}
                                 disabled={!podeConfirmar || loadingConfirm}
-                                className={`flex-[2] rounded-xl h-12 font-black gap-2 shadow-xl transition-all ${podeConfirmar ? 'bg-green-600 hover:bg-green-700 text-white shadow-green-500/20' : 'bg-muted text-muted-foreground opacity-50 cursor-not-allowed'}`}
+                                className="flex-[2] rounded-xl h-12 font-black gap-2 shadow-lg transition-all disabled:cursor-not-allowed disabled:opacity-60"
+                                style={{ backgroundColor: podeConfirmar ? 'var(--primary)' : 'var(--muted)', color: podeConfirmar ? 'var(--primary-foreground)' : 'var(--muted-foreground)' }}
                             >
                                 {loadingConfirm ? (
                                     <><Loader2 className="h-5 w-5 animate-spin" /> PROCESSANDO...</>

@@ -16,6 +16,7 @@ const timeAgo = (value: string, now = Date.now()) => {
 };
 
 type Props = {
+  overdueMinutes?: number;
   showAllItems?: boolean;
   canPrepare?: boolean;
   canFinish?: boolean;
@@ -29,7 +30,7 @@ type Props = {
   onFinish: (order: GroupedOrder) => void;
 };
 
-export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrepare = true, canFinish = true, order, expanded, pendingItems, finishing, onToggleExpand, onManage, onUpdateStatus, onFinish }: Props) {
+export const OrderCard = memo(function OrderCard({ overdueMinutes, showAllItems = false, canPrepare = true, canFinish = true, order, expanded, pendingItems, finishing, onToggleExpand, onManage, onUpdateStatus, onFinish }: Props) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(timer); }, []);
   const allPrepared = order.allPrepared ?? (order.items.length > 0 && order.items.every(item => item.prepared || item.canceled));
@@ -71,7 +72,8 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
             pronto: { label: item.canDeliverFish ? 'Feito' : 'Pronto', next: 'entregue' as const, action: item.canDeliverFish ? 'Entregue' : 'Marcar entregue', icon: <CircleCheck className="h-4 w-4" />, style: 'border-emerald-300 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200' },
             entregue: { label: 'Entregue', next: null, action: 'Entregue', icon: <PackageCheck className="h-4 w-4" />, style: 'border-sky-300 bg-sky-50 text-sky-900 dark:bg-sky-950/40 dark:text-sky-200' },
           }[status];
-          return <div key={item.id} className={`flex min-h-12 min-w-max flex-nowrap items-center gap-3 text-xs rounded-xl border px-3 py-2 ${item.canceled ? 'bg-destructive/5 opacity-60' : state.style}`}>
+          const overdue = overdueMinutes !== undefined && !item.canceled && !item.prepared && status === 'pendente' && now - Date.parse(item.orderedAt || order.created_at) >= overdueMinutes * 60000;
+          return <div key={item.id} className={`flex min-h-12 min-w-max flex-nowrap items-center gap-3 text-xs rounded-xl border px-3 py-2 ${item.canceled ? 'bg-destructive/5 opacity-60' : overdue ? 'border-amber-500 bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100' : state.style}`}>
             <div className="flex flex-1 flex-nowrap items-center gap-3 whitespace-nowrap">
               <div className="flex min-w-0 items-center gap-1.5">
                 <p className={`whitespace-nowrap text-xs font-semibold ${item.canceled ? 'line-through' : ''}`}>{item.amount}{item.readOnly && item.unit ? ` ${item.unit}` : "×"} {item.Product.name}</p>
@@ -85,6 +87,7 @@ export const OrderCard = memo(function OrderCard({ showAllItems = false, canPrep
               {item.canceled && <p className="text-xs text-destructive">Cancelado</p>}
             </div>
             <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground">Pedido #{(item.sourceOrderId || order.orderIds[0] || '').slice(0,8)} · {new Date(item.orderedAt || order.created_at).toLocaleTimeString('pt-PT', {timeZone:'Africa/Luanda', hour:'2-digit', minute:'2-digit'})} · {timeAgo(item.orderedAt || order.created_at, now)} · Garçom: {item.waiterName || 'Não identificado'}</span>
+            {overdue && <Badge variant="outline" className="border-amber-700 text-amber-900 dark:text-amber-100">Sem acção</Badge>}
             {item.areaName && <Badge variant="outline">{item.areaName}</Badge>}
             {!item.canceled && <Badge className={status === 'pendente' ? 'bg-slate-600' : status === 'em_preparacao' ? 'bg-amber-600' : status === 'pronto' ? 'bg-emerald-600' : 'bg-sky-700'}>{state.label}</Badge>}
             {(!item.readOnly || item.canDeliverFish) && !item.canceled && state.next && <Button variant="outline" size="sm" disabled={!canPrepare || pending} className="h-8 shrink-0 bg-background" onClick={() => onUpdateStatus(item.id, state.next!)} aria-label={`Avançar ${item.Product.name}: ${state.action}`}>

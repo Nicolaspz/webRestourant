@@ -18,7 +18,7 @@ import { Wallet, LockKeyhole, LockOpen, Loader2, AlertCircle } from 'lucide-reac
 import { toast } from 'sonner';
 import { useSocket } from '@/contexts/SocketContext';
 import { usePosSettings } from '@/hooks/usePosSettings';
-import { createCashClosurePdf } from './cashDeclarationPdf';
+import { createCashClosurePdf, saveCashClosurePdf } from './cashDeclarationPdf';
 import { printPdf } from '@/utils/printPdf';
 
 const parseKzInput = (value: string) => {
@@ -349,6 +349,7 @@ export function CaixaControl() {
                         <p>Esperado em dinheiro com fundo inicial: {formatKz(Number(closureReport.totalEsperadoEmDinheiro))} Kz</p>
                         <div className="flex flex-wrap justify-end gap-2">
                             <Button variant="outline" disabled={processing} onClick={() => void printClosure()}>Imprimir resumo do fecho</Button>
+                            <Button disabled={processing} onClick={() => {try{saveCashClosurePdf(closureReport, posSettings.paperWidth);}catch{toast.error('Não foi possível guardar o PDF.');}}}>Guardar PDF do fecho</Button>
                             <Button disabled={processing} onClick={() => setIsReportOpen(false)}>Concluir</Button>
                         </div>
                     </div>
